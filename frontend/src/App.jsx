@@ -349,6 +349,7 @@ function App() {
   <option value="10000">10,000 Users</option>
   <option value="50000">50,000 Users</option>
   <option value="100000">1 Lakh Users</option>
+  <option value="500000">5 Lakh Users</option>
   <option value="1000000">10 Lakh Users</option>
 </select>
               <button className="primary-button" type="submit">Find Connections →</button>

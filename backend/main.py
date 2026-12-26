@@ -1,5 +1,6 @@
 import json
 import os
+from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -36,27 +37,49 @@ DATASETS = {
     10000: "dataset_10000.json",
     50000: "dataset_50000.json",
     100000: "dataset_100000.json",
+    500000: "dataset_500000.json",
     1000000: "dataset_1000000.json"
 }
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
 
+@lru_cache(maxsize=1)
 def load_graph(dataset_size):
     filename = DATASETS.get(dataset_size)
 
     if not filename:
-        raise HTTPException(status_code=400, detail="Invalid dataset size")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid dataset size"
+        )
 
     path = os.path.join(DATASET_FOLDER, filename)
 
-    with open(path, "r") as file:
-        graph_data = json.load(file)
+    if not os.path.isfile(path):
+        raise HTTPException(
+            status_code=404,
+            detail=f"Dataset file not found: {filename}"
+        )
 
-    return {
-        str(user): set(map(str, friends))
-        for user, friends in graph_data.items()
-    }
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            graph_data = json.load(file)
+
+        graph = {
+            str(user): set(map(str, friends))
+            for user, friends in graph_data.items()
+        }
+
+        del graph_data
+
+        return graph
+
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Dataset file is invalid: {filename}"
+        )
 
 
 @app.get("/")
@@ -125,7 +148,7 @@ def chat(request: ChatRequest):
         reply = "FriendSphere uses an optimized two-hop recommendation approach. It explores direct friends and their connections, counts mutual friends, and ranks eligible recommendations."
 
     elif "dataset" in message or "users" in message:
-        reply = "FriendSphere supports datasets containing 1,000, 10,000, 50,000, 100,000 and 1,000,000 users."
+        reply = "FriendSphere supports datasets containing 1,000, 10,000, 50,000, 100,000, 500,000 and 1,000,000 users."
 
     elif "third degree" in message:
         reply = "The current FriendSphere recommendation system focuses on first-degree and second-degree connections."
