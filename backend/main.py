@@ -4,7 +4,7 @@ import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from algorithms.optimized import recommend_friends
+from backend.algorithms.optimized import recommend_friends
 
 # Create FastAPI application
 app = FastAPI(
