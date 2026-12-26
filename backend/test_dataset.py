@@ -1,8 +1,8 @@
 import json
-from algorithms.optimized import recommend_friends
+from backend.algorithms.optimized import recommend_friends
 
 # Load the generated dataset
-with open("backend/datasets/dataset_1000.json", "r") as file:
+with open("backend/datasets/dataset_100000.json", "r") as file:
     graph_data = json.load(file)
 
 # Convert friendship lists into sets
