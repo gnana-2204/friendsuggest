@@ -178,35 +178,41 @@ function App() {
     setPage(nextPage);
     setMenuOpen(false);
     setSearchMessage("");
-
-  if (!userId.trim()) {
-    setSearchMessage("Please enter your User ID.");
-    return;
   }
 
-  setSearchLoading(true);
-  setSearchMessage("");
-  setSearchResults(null);
+  async function submitSearch(e) {
+    e.preventDefault();
 
-  try {
-    const response = await fetch(
-  `http://127.0.0.1:8000/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
-);
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.detail || "Unable to find recommendations.");
+    if (!userId.trim()) {
+      setSearchMessage("Please enter your User ID.");
+      return;
     }
 
-    setSearchResults(data);
-    setSearchMessage("Recommendations loaded successfully!");
-  } catch (error) {
-    setSearchMessage(error.message || "Could not connect to the backend.");
-  } finally {
-    setSearchLoading(false);
+    setSearchLoading(true);
+    setSearchMessage("");
+    setSearchResults(null);
+
+    try {
+      const response = await fetch(
+        `http://127.0.0.1:8000/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to find recommendations.");
+      }
+
+      setSearchResults(data);
+      setSearchMessage("Recommendations loaded successfully!");
+
+    } catch (error) {
+      setSearchMessage(error.message || "Could not connect to the backend.");
+
+    } finally {
+      setSearchLoading(false);
+    }
   }
-}
   async function sendChat(e) {
   e.preventDefault();
 
