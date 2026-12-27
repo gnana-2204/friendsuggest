@@ -21,10 +21,52 @@ function GlobeLogo() {
 
 function HomeIcon() {
   return (
-    <svg viewBox="0 0 50 50" className="home-symbol">
-      <path d="M8 23 L25 9 L42 23 V41 H8Z" fill="#233F68" />
-      <rect x="21" y="27" width="9" height="14" rx="1" fill="#F8F5EC" />
-      <circle cx="28" cy="34" r="1" fill="#D5A642" />
+    <svg
+      viewBox="0 0 50 50"
+      className="home-symbol"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Vintage house */}
+      {/* Vintage house roof */}
+      <path
+        d="M7 23 L25 7 L43 23"
+        fill="none"
+        stroke="#233F68"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Small dark chimney */}
+      <rect
+        x="13"
+        y="8"
+        width="5"
+        height="12"
+        fill="#233F68"
+      />
+      <path
+        d="M12 21 V42 H38 V21 L25 10 Z"
+        fill="#233F68"
+      />
+
+      {/* Door */}
+      <rect
+        x="20"
+        y="28"
+        width="10"
+        height="14"
+        rx="1"
+        fill="#F8F5EC"
+      />
+
+      {/* Golden door knob */}
+      <circle
+        cx="28"
+        cy="35"
+        r="1.5"
+        fill="#D5A642"
+      />
     </svg>
   );
 }
@@ -35,28 +77,169 @@ function AntiqueCompass() {
       viewBox="0 0 300 300"
       className="antique-compass"
       role="img"
-      aria-label="Compass with North, East, South and West directions and a person at the centre"
+      aria-label="Elegant vintage navy and gold compass with four ornate needles and a tiny central person silhouette"
+      xmlns="http://www.w3.org/2000/svg"
     >
-      <g fill="#172B4D" fontSize="17" fontWeight="700"
-        textAnchor="middle" dominantBaseline="middle">
-        <text x="150" y="25">N</text>
-        <text x="275" y="150">E</text>
-        <text x="150" y="275">S</text>
-        <text x="25" y="150">W</text>
+      {/* Outer antique gold circle */}
+      <circle
+        cx="150"
+        cy="150"
+        r="140"
+        fill="#F8F5EC"
+        stroke="#B58A36"
+        strokeWidth="4"
+      />
+
+      {/* Second inner circle */}
+      <circle
+        cx="150"
+        cy="150"
+        r="130"
+        fill="none"
+        stroke="#233F68"
+        strokeWidth="1.5"
+      />
+
+      {/* Delicate inner gold circle */}
+      <circle
+        cx="150"
+        cy="150"
+        r="118"
+        fill="none"
+        stroke="#D5A642"
+        strokeWidth="0.8"
+        opacity="0.65"
+      />
+
+      {/* Vintage decorative ticks */}
+      {Array.from({ length: 32 }, (_, i) => {
+        const angle = (i * 360) / 32;
+        const major = i % 4 === 0;
+
+        return (
+          <line
+            key={i}
+            x1="150"
+            y1={major ? 17 : 21}
+            x2="150"
+            y2={major ? 29 : 25}
+            stroke={major ? "#B58A36" : "#233F68"}
+            strokeWidth={major ? 2 : 0.8}
+            transform={`rotate(${angle} 150 150)`}
+          />
+        );
+      })}
+
+      {/* Cardinal directions */}
+      <g
+        fontFamily="Georgia, serif"
+        fontSize="18"
+        fontWeight="bold"
+        fill="#172B4D"
+        textAnchor="middle"
+      >
+        <text x="150" y="53">N</text>
+        <text x="247" y="156">E</text>
+        <text x="150" y="257">S</text>
+        <text x="53" y="156">W</text>
       </g>
 
-      <g fill="#233F68">
-        <path d="M150 48 L140 125 L150 115 L160 125Z" />
-        <path d="M252 150 L175 140 L185 150 L175 160Z" />
-        <path d="M150 252 L160 175 L150 185 L140 175Z" />
-        <path d="M48 150 L125 160 L115 150 L125 140Z" />
+      {/* Ornate four-point compass rose */}
+      <g
+        fill="#233F68"
+        stroke="#B58A36"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      >
+        {/* North needle */}
+        <path d="
+          M150 67
+          L157 119
+          L150 111
+          L143 119
+          Z
+        "/>
+
+        {/* South needle */}
+        <path d="
+          M150 233
+          L143 181
+          L150 189
+          L157 181
+          Z
+        "/>
+
+        {/* East needle */}
+        <path d="
+          M233 150
+          L181 143
+          L189 150
+          L181 157
+          Z
+        "/>
+
+        {/* West needle */}
+        <path d="
+          M67 150
+          L119 157
+          L111 150
+          L119 143
+          Z
+        "/>
       </g>
 
-      <circle cx="150" cy="150" r="19"
-        fill="#F8F5EC" stroke="#233F68" strokeWidth="2" />
-      <circle cx="150" cy="143" r="5" fill="#233F68" />
-      <path d="M140 163 Q141 151 150 151 Q159 151 160 163Z"
-        fill="#233F68" />
+      {/* Gold detailing inside the compass needles */}
+      <g
+        fill="#D5A642"
+        stroke="#D5A642"
+        strokeWidth="0.7"
+      >
+        <path d="M150 74 L152 112 L150 106 L148 112 Z"/>
+        <path d="M150 226 L148 188 L150 194 L152 188 Z"/>
+        <path d="M226 150 L188 148 L194 150 L188 152 Z"/>
+        <path d="M74 150 L112 152 L106 150 L112 148 Z"/>
+      </g>
+
+      {/* Tiny central medallion */}
+      <circle
+        cx="150"
+        cy="150"
+        r="16"
+        fill="#F8F5EC"
+        stroke="#B58A36"
+        strokeWidth="2"
+      />
+
+      {/* Fine inner medallion ring */}
+      <circle
+        cx="150"
+        cy="150"
+        r="12"
+        fill="none"
+        stroke="#233F68"
+        strokeWidth="0.8"
+      />
+
+      {/* Tiny person silhouette */}
+      <circle
+        cx="150"
+        cy="146"
+        r="3"
+        fill="#233F68"
+      />
+
+      <path
+        d="
+          M144 156
+          C144 151 146 150 150 150
+          C154 150 156 151 156 156
+          Q150 159 144 156
+          Z
+        "
+        fill="#233F68"
+      />
+
+      
     </svg>
   );
 }
@@ -440,7 +623,7 @@ function App() {
             <h1>Meet Our Team</h1>
             <p className="page-lead">Three minds working together to build FriendSphere.</p>
             <div className="team-grid">
-              {["Gnana", "Suchita", "Srihitha"].map((name) => (
+              {["Gnana", "Suchitha", "Srihitha"].map((name) => (
                 <article className="team-card" key={name}>
                   <div className="team-avatar">{name.charAt(0)}</div>
                   <h3>{name}</h3>
@@ -489,6 +672,13 @@ function App() {
       </footer>
 
       <div className="assistant-area">
+        {!chatOpen && (
+  <div className="assistant-greeting">
+    Hey! I'm your connection buddy.
+    <br />
+    Got doubts? I'm here for you!
+  </div>
+)}
         {chatOpen && (
           <section className="chat-window">
             <div className="chat-header">
