@@ -22,6 +22,6 @@ def naive_friend_suggestions(graph, target_user):
                 "mutual_friends": count
             })
 
-    suggestions.sort(key=lambda x: (-x["mutual_friends"], x["user_id"]))
+    suggestions.sort(key=lambda x: (-x["mutual_friends"], int(x["user_id"])))
 
     return suggestions

@@ -98,7 +98,10 @@ def get_recommendations(user_id: str, dataset_size: int = 1000):
         raise HTTPException(status_code=404, detail="User not found")
 
     # First-degree: direct connections
-    first_degree = sorted(graph.get(user_id, set()))
+    first_degree = sorted(
+    graph.get(user_id, set()),
+    key=int
+)
 
     # Second-degree: friends of friends
     recommendations = recommend_friends(graph, user_id)

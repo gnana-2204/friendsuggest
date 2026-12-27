@@ -22,8 +22,11 @@ def recommend_friends(graph, user_id):
     # Sort by mutual friends (descending),
     # then user ID (ascending)
     recommendations = sorted(
-        mutual_counts.items(),
-        key=lambda item: (-item[1], item[0])
+    mutual_counts.items(),
+    key=lambda item: (
+        -item[1],
+        (0, int(item[0])) if item[0].isdigit() else (1, item[0])
     )
+)
 
     return recommendations
