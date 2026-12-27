@@ -158,7 +158,8 @@ function BackToHome({ onClick }) {
     </button>
   );
 }
-
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function App() {
   const [page, setPage] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -194,7 +195,7 @@ function App() {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
+        `${API_BASE_URL}/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
       );
 
       const data = await response.json();
@@ -228,7 +229,7 @@ function App() {
   setChatInput("");
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/chat", {
+    const response = await fetch(`${API_BASE_URL}/chat`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

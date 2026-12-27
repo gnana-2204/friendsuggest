@@ -16,12 +16,20 @@ app = FastAPI(
 )
 
 # Allow frontend connections
+FRONTEND_ORIGINS = os.getenv(
+    "FRONTEND_ORIGINS",
+    "http://localhost:3000,http://localhost:5173"
+).split(",")
+
+FRONTEND_ORIGINS = [
+    origin.strip()
+    for origin in FRONTEND_ORIGINS
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://localhost:5173"
-    ],
+    allow_origins=FRONTEND_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
