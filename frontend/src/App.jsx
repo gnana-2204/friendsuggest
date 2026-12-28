@@ -432,14 +432,14 @@ function App() {
     ]);
 
   } catch (error) {
-    setMessages((old) => [
-      ...old,
-      {
-        from: "bot",
-        text: "Sorry, I couldn't connect to the server. Please try again.",
-      },
-    ]);
-  }
+  setMessages((old) => [
+    ...old,
+    {
+      from: "bot",
+      text: `Chat error: ${error.message}`,
+    },
+  ]);
+}
 }
 
   return (

@@ -1,32 +1,54 @@
-from collections import defaultdict
+from collections import defaultdict, deque
 
 
 def recommend_friends(graph, user_id):
     """
-    Optimized two-hop friend recommendation algorithm.
+    Genuine queue-based BFS limited to exactly two hops.
+
+    Returns:
+        List of (user_id, mutual_friend_count), ranked by:
+        1. Mutual friends descending
+        2. Numeric user ID ascending
     """
 
-    direct_friends = graph.get(user_id, set())
+    if user_id not in graph:
+        return []
+
+    direct_friends = set(graph[user_id])
     mutual_counts = defaultdict(int)
 
-    # Explore friends of the target user's friends
-    for friend in direct_friends:
-        for candidate in graph.get(friend, set()):
+    # Start BFS from the selected user at depth 0.
+    queue = deque([(user_id, 0)])
+    visited = {user_id}
 
-            # Exclude the target user and existing friends
-            if candidate == user_id or candidate in direct_friends:
-                continue
+    while queue:
+        current_user, depth = queue.popleft()
 
-            mutual_counts[candidate] += 1
+        # Never expand beyond two hops.
+        if depth == 2:
+            continue
 
-    # Sort by mutual friends (descending),
-    # then user ID (ascending)
+        for neighbor in graph.get(current_user, set()):
+
+            next_depth = depth + 1
+
+            # Count every path from a direct friend
+            # to a valid second-degree candidate.
+            if (
+                next_depth == 2
+                and neighbor != user_id
+                and neighbor not in direct_friends
+            ):
+                mutual_counts[neighbor] += 1
+
+            # Enqueue each node only once.
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append((neighbor, next_depth))
+
     recommendations = sorted(
-    mutual_counts.items(),
-    key=lambda item: (
-        -item[1],
-        (0, int(item[0])) if item[0].isdigit() else (1, item[0])
+        mutual_counts.items(),
+        key=lambda item: (-item[1], int(item[0]))
     )
-)
 
     return recommendations

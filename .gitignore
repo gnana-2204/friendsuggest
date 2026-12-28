@@ -7,3 +7,17 @@ __pycache__/
 node_modules/
 dist/
 .env
+
+# Python virtual environments
+venv/
+.venv/
+
+# Generated CSR files
+*.npy
+
+# Project archives
+zipfriendsuggest.zip
+
+# Python cache
+__pycache__/
+*.py[cod]
