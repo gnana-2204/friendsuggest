@@ -44,34 +44,35 @@ def load_graph(dataset_size):
 
 
 # Measure naive algorithm work
+
 def measure_naive_work(graph, user_id, recommendations):
     direct_friends = graph.get(user_id, set())
 
-    # Naive algorithm examines every other user
     users_examined = len(graph) - 1
+    edges_examined = 0
 
-    # Estimate membership probes during set intersections.
-    edges_examined = sum(
-        min(len(direct_friends), len(graph[candidate]))
-        for candidate in graph
-        if candidate != user_id
-        and candidate not in direct_friends
-    )
+    for candidate in graph:
+        if candidate == user_id or candidate in direct_friends:
+            continue
+
+        candidate_friends = graph[candidate]
+        edges_examined += len(candidate_friends)
+        edges_examined += min(
+            len(direct_friends),
+            len(candidate_friends)
+        )
 
     unique_candidates = len(recommendations)
 
     return users_examined, edges_examined, unique_candidates
 
 
-# Measure optimized algorithm work
 def measure_optimized_work(graph, user_id, recommendations):
     direct_friends = graph.get(user_id, set())
 
-    # Optimized algorithm expands direct friends
-    users_examined = len(direct_friends)
+    users_examined = 1 + len(direct_friends)
 
-    # Count friendship entries explored during two-hop traversal
-    edges_examined = sum(
+    edges_examined = len(direct_friends) + sum(
         len(graph.get(friend, set()))
         for friend in direct_friends
     )
