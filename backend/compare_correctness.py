@@ -13,8 +13,7 @@ DATASETS = {
     10000: "dataset_10000.json",
     50000: "dataset_50000.json",
     100000: "dataset_100000.json",
-    500000: "dataset_500000.json",
-    1000000: "dataset_1000000.json"
+    500000: "dataset_500000.json"
 }
 
 QUERY_COUNT = 100

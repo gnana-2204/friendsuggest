@@ -1,184 +1,232 @@
-FriendSuggest
+# FriendSuggest – An Optimized Two-Hop Friend Recommendation System
 
-An Optimized Two-Hop Friend Recommendation System
+FriendSuggest is a graph-based friend recommendation application that identifies potential friends based on mutual connections in a social network.
 
-FriendSuggest is a graph-based friend recommendation application that suggests potential friends based on mutual connections in a social network.
+The project compares a Naive recommendation algorithm with an optimized, queue-based Breadth-First Search (BFS) algorithm to demonstrate how algorithm design improves efficiency while maintaining correctness.
 
-The project compares a Naive Algorithm with an Optimized Queue-Based Breadth-First Search (BFS) Algorithm to demonstrate how algorithm design can improve recommendation efficiency.
+## Live Application
 
-Features
+- **Frontend:** https://friendsuggest-frontend.vercel.app
+- **Backend API:** https://friendsuggest.vercel.app
+- **API Documentation:** https://friendsuggest.vercel.app/docs
 
-- Recommends friends based on mutual connections.
-- Uses an undirected graph to represent friendships.
-- Implements both Naive and Optimized recommendation algorithms.
-- Limits optimized BFS traversal to exactly two hops.
-- Ranks recommendations by mutual-friend count.
-- Uses numeric user ID as the tie-breaker.
+## Features
+
+- Recommends potential friends based on mutual connections.
+- Represents the social network using an undirected graph.
+- Implements Naive and optimized recommendation algorithms.
+- Uses queue-based BFS limited to exactly two hops.
+- Excludes the selected user and existing direct friends.
+- Ranks recommendations by mutual-friend count in descending order.
+- Uses numeric user ID in ascending order to break ties.
 - Provides a FastAPI backend and React frontend.
-- Supports multiple network dataset sizes.
+- Supports multiple social network dataset sizes.
+- Includes a chatbot interface.
 
-How the Recommendation Works
+## How Friend Recommendation Works
 
-The system considers a social network in which:
+The social network is represented as a graph:
 
-- Users represent vertices (nodes).
-- Friendships represent edges.
-- Friend recommendations are based on second-degree connections.
+- Users are vertices (nodes).
+- Friendships are edges.
+- Potential recommendations are second-degree connections.
 
-For a selected user:
+For a selected user, the system:
 
-1. Identify their direct friends (first-degree connections).
-2. Explore the friends of those direct friends (second-degree connections).
-3. Exclude the selected user and their existing direct friends.
-4. Count how many direct friends each candidate shares with the selected user.
-5. Rank candidates by:
-   - Mutual friends in descending order.
-   - Numeric user ID in ascending order when counts are equal.
+1. Identifies the user's direct friends.
+2. Explores the connections of those direct friends.
+3. Considers candidates exactly two hops away.
+4. Excludes the selected user and existing direct friends.
+5. Counts the number of mutual direct friends for each candidate.
+6. Sorts recommendations using:
+   - Mutual-friend count in descending order.
+   - Numeric user ID in ascending order when mutual counts are equal.
 
-Optimized Algorithm
+## Optimized Algorithm
 
-The optimized implementation uses a genuine queue-based BFS traversal.
+The optimized implementation uses a genuine queue-based BFS traversal with Python's `collections.deque`.
 
-It starts at depth 0, explores direct friends at depth 1, and discovers potential recommendations at depth 2. Nodes at depth 2 are not expanded further.
+- Depth 0: Selected user.
+- Depth 1: Direct friends.
+- Depth 2: Potential friend recommendations.
 
-Technology Stack
+Nodes at depth 2 are not expanded further. This ensures the algorithm explores only the required two-hop neighborhood.
 
-Component| Technology
-Programming Language| Python
-Backend| FastAPI
-Frontend| React
-Frontend Build Tool| Vite
-Graph Representation| Adjacency Sets
-Dataset Format| JSON
-Testing| Pytest
-Server| Uvicorn
+## Technology Stack
 
-Project Structure
+| Component | Technology |
+|---|---|
+| Programming Language | Python |
+| Backend | FastAPI |
+| Frontend | React |
+| Build Tool | Vite |
+| Graph Representation | Adjacency Sets |
+| Dataset Format | JSON |
+| Testing | Pytest |
+| ASGI Server | Uvicorn |
+| Benchmark Analysis | Pandas, Matplotlib |
+| Deployment | Vercel |
 
-friendsuggest/
-│
-├── backend/
-│   ├── algorithms/
-│   │   ├── naive.py
-│   │   └── optimized.py
-│   │
-│   ├── app/
-│   │   └── graph.py
-│   │
-│   ├── datasets/
-│   │   ├── dataset_1000.json
-│   │   ├── dataset_10000.json
-│   │   ├── dataset_50000.json
-│   │   ├── dataset_100000.json
-│   │   ├── dataset_500000.json
-│   │   └── dataset_1000000.json
-│   │
-│   ├── main.py
-│   ├── compare_correctness.py
-│   └── compare_benchmark.py
-│
-├── frontend/
-│   └── src/
-│
-├── tests/
-│   └── test_graph.py
-│
-├── requirements.txt
-├── README.md
-├── CONTRACT.md
-├── .gitignore
-└── .gitattributes
-
-Datasets
+## Datasets
 
 The project includes six social network datasets.
 
-Users| Friendships
-1,000| 3,000
-10,000| 30,000
-50,000| 200,000
-100,000| 500,000
-500,000| 2,000,000
-1,000,000| 5,000,000
+| Number of Users | Number of Friendships |
+|---:|---:|
+| 1,000 | 3,000 |
+| 10,000 | 30,000 |
+| 50,000 | 200,000 |
+| 100,000 | 500,000 |
+| 500,000 | 2,000,000 |
+| 1,000,000 | 5,000,000 |
 
-The first five datasets correspond to the original project requirements. The 1-million-user dataset is an additional scalability extension.
+The first five datasets correspond to the main project evaluation requirements. The 1-million-user dataset is an additional scalability extension.
 
-Installation and Setup
+## Installation and Setup
 
-1. Clone the repository
+### 1. Clone the repository
 
+```bash
 git clone https://github.com/gnana-2204/friendsuggest.git
 cd friendsuggest
+```
 
-2. Set up the Python environment
+### 2. Create a Python virtual environment
 
+```bash
 python -m venv venv
+```
 
 Activate it on Windows:
 
+```powershell
 .\venv\Scripts\Activate.ps1
+```
 
-3. Install backend dependencies
+### 3. Install backend dependencies
 
+```bash
 pip install -r requirements.txt
+```
 
-4. Start the backend
+### 4. Start the backend
 
+From the project root:
+
+```bash
 uvicorn backend.main:app --reload
+```
 
-The FastAPI server will be available at:
+Backend URL:
 
-"http://127.0.0.1:8000"
+```text
+http://127.0.0.1:8000
+```
 
 API documentation:
 
-"http://127.0.0.1:8000/docs"
+```text
+http://127.0.0.1:8000/docs
+```
 
-5. Start the frontend
+### 5. Start the frontend
 
 Open a second terminal:
 
+```bash
 cd frontend
 npm install
 npm run dev
+```
 
-Open the local URL displayed by Vite in your terminal.
+Open the local URL displayed by Vite.
 
-API Endpoints
+## API Endpoints
 
-Method| Endpoint| Purpose
-GET| "/"| Check backend status
-GET| "/recommend/{user_id}"| Retrieve friend recommendations
-POST| "/chat"| Interact with the application's chat endpoint
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/` | Check backend status |
+| GET | `/recommend/{user_id}` | Retrieve friend recommendations |
+| POST | `/chat` | Interact with the application chatbot |
 
 The recommendation endpoint accepts a dataset size parameter.
 
 Example:
 
+```text
 /recommend/10?dataset_size=1000
+```
 
-Testing and Benchmarking
+## Correctness Testing
 
-The project includes tools to evaluate algorithm correctness and performance.
+The project compares the output of the Naive and Optimized algorithms across the five main dataset sizes.
 
-Correctness comparison
+Run:
 
+```bash
 python -m backend.compare_correctness
+```
 
-This compares Naive and Optimized algorithm results across the datasets.
+The comparison checks whether both algorithms produce matching recommendations.
 
-Benchmark comparison
+## Performance Benchmarking
 
+Run the benchmark comparison:
+
+```bash
 python -m backend.compare_benchmark
+```
 
-This measures and compares algorithm performance, including execution time, memory usage, and work-related counters.
+The benchmark evaluates:
 
-Run tests
+- Average recommendation latency.
+- Average users examined.
+- Average edges examined.
+- Unique recommendation candidates.
+- Peak additional Python memory allocations.
 
+The corrected benchmark results are saved in:
+
+```text
+backend/benchmark_comparison_results_corrected.csv
+```
+
+### Benchmark Results
+
+The following are the measured average recommendation latencies from the corrected local benchmark run (100 queries and 5 repetitions).
+
+| Dataset Size | Naive (ms) | Optimized BFS (ms) |
+|---:|---:|---:|
+| 1,000 | 0.4760 | 0.0305 |
+| 10,000 | 5.2707 | 0.0304 |
+| 50,000 | 31.5955 | 0.0554 |
+| 100,000 | 72.3938 | 0.0734 |
+| 500,000 | 414.0753 | 0.0726 |
+
+These measurements are from one local benchmark environment. Actual performance may vary depending on hardware and execution conditions.
+
+### Generate Benchmark Graphs
+
+Run:
+
+```bash
+python -m backend.plot_benchmark_results
+```
+
+The generated graphs are saved in the backend directory:
+
+- `benchmark_latency_comparison.png`
+- `benchmark_users_examined.png`
+- `benchmark_memory_comparison.png`
+
+## Run Project Tests
+
+```bash
 python -m pytest
+```
 
-Project Objective
+## Project Objective
 
-The main objective of FriendSuggest is to demonstrate how an optimized graph traversal algorithm can improve the efficiency of friend recommendations while maintaining correctness.
+The primary objective of FriendSuggest is to demonstrate how an optimized graph traversal algorithm can improve the efficiency of friend recommendations while maintaining correctness.
 
-By comparing the Naive approach with a two-hop BFS implementation, the project explores algorithm efficiency, scalability, and practical graph-based applications.
+By comparing a Naive approach with a two-hop queue-based BFS implementation, the project explores algorithm efficiency, scalability, and practical graph-based applications.

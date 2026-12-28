@@ -1,3 +1,4 @@
+
 import csv
 import gc
 import json
@@ -13,14 +14,13 @@ from backend.algorithms.optimized import recommend_friends
 # Dataset folder
 DATASET_FOLDER = Path(__file__).parent / "datasets"
 
-# Required dataset sizes
+# Main evaluation datasets (1K to 500K)
 DATASETS = {
     1000: "dataset_1000.json",
     10000: "dataset_10000.json",
     50000: "dataset_50000.json",
     100000: "dataset_100000.json",
-    500000: "dataset_500000.json",
-    1000000: "dataset_1000000.json"
+    500000: "dataset_500000.json"
 }
 
 # Benchmark settings
@@ -35,16 +35,13 @@ def load_graph(dataset_size):
     with open(path, "r", encoding="utf-8") as file:
         data = json.load(file)
 
-    graph = {
+    return {
         str(user): set(map(str, friends))
         for user, friends in data.items()
     }
 
-    return graph
 
-
-# Measure naive algorithm work
-
+# Estimate naive algorithm work
 def measure_naive_work(graph, user_id, recommendations):
     direct_friends = graph.get(user_id, set())
 
@@ -56,6 +53,7 @@ def measure_naive_work(graph, user_id, recommendations):
             continue
 
         candidate_friends = graph[candidate]
+
         edges_examined += len(candidate_friends)
         edges_examined += min(
             len(direct_friends),
@@ -67,6 +65,7 @@ def measure_naive_work(graph, user_id, recommendations):
     return users_examined, edges_examined, unique_candidates
 
 
+# Estimate optimized algorithm work
 def measure_optimized_work(graph, user_id, recommendations):
     direct_friends = graph.get(user_id, set())
 
@@ -98,29 +97,26 @@ def run_algorithm(graph, query_users, algorithm_name):
     total_edges_examined = 0
     total_unique_candidates = 0
 
+    # Warm-up
+    for user_id in query_users[:5]:
+        algorithm(graph, user_id)
+
     gc.collect()
-    tracemalloc.start()
 
-    baseline_memory, _ = tracemalloc.get_traced_memory()
-
-    peak_additional_memory = 0
-
+    # PHASE 1: Latency measurement without tracemalloc
     for repetition in range(REPETITIONS):
 
         print(
             f"  {algorithm_name.title()} - "
-            f"Repetition {repetition + 1}/{REPETITIONS}"
+            f"Latency {repetition + 1}/{REPETITIONS}",
+            flush=True
         )
 
         for user_id in query_users:
 
             start = time.perf_counter()
-
             recommendations = algorithm(graph, user_id)
-
-            elapsed = (
-                time.perf_counter() - start
-            ) * 1000
+            elapsed = (time.perf_counter() - start) * 1000
 
             latency_values.append(elapsed)
 
@@ -134,15 +130,30 @@ def run_algorithm(graph, query_users, algorithm_name):
             total_edges_examined += edges
             total_unique_candidates += candidates
 
-        # Measure additional peak memory
-        _, current_peak = tracemalloc.get_traced_memory()
+    # PHASE 2: Memory measurement separately
+    gc.collect()
+    tracemalloc.start()
 
-        peak_additional_memory = max(
-            peak_additional_memory,
-            current_peak - baseline_memory
-        )
+    memory_peaks = []
 
-    tracemalloc.stop()
+    try:
+        for user_id in query_users:
+
+            gc.collect()
+            tracemalloc.reset_peak()
+
+            baseline_memory, _ = tracemalloc.get_traced_memory()
+
+            algorithm(graph, user_id)
+
+            _, current_peak = tracemalloc.get_traced_memory()
+
+            memory_peaks.append(
+                max(0, current_peak - baseline_memory)
+            )
+
+    finally:
+        tracemalloc.stop()
 
     total_queries = len(latency_values)
 
@@ -166,7 +177,7 @@ def run_algorithm(graph, query_users, algorithm_name):
         ),
 
         "peak_additional_memory_mb": round(
-            peak_additional_memory / (1024 * 1024), 2
+            max(memory_peaks) / (1024 * 1024), 4
         ),
     }
 
@@ -182,7 +193,7 @@ def benchmark_dataset(dataset_size):
 
     print(f"Dataset loaded: {len(graph):,} users")
 
-    # Select the same 100 target users for both algorithms
+    # Select the same target users for both algorithms
     rng = random.Random(42 + dataset_size)
 
     query_users = rng.sample(
@@ -192,9 +203,7 @@ def benchmark_dataset(dataset_size):
 
     results = []
 
-    algorithms = ["naive", "optimized"]
-
-    for algorithm_name in algorithms:
+    for algorithm_name in ["naive", "optimized"]:
 
         result = run_algorithm(
             graph,
@@ -229,7 +238,7 @@ def main():
 
     output_path = (
         Path(__file__).parent
-        / "benchmark_comparison_results.csv"
+        / "benchmark_comparison_results_corrected.csv"
     )
 
     fieldnames = [
@@ -252,7 +261,7 @@ def main():
 
         all_results.extend(results)
 
-        # Save after every dataset so completed results are preserved
+        # Save after every completed dataset
         with open(
             output_path,
             "w",
@@ -268,7 +277,10 @@ def main():
             writer.writeheader()
             writer.writerows(all_results)
 
-        print(f"\nResults saved for {size:,} users.")
+        print(
+            f"\nResults saved for {size:,} users.",
+            flush=True
+        )
 
     print("\n" + "=" * 50)
     print("NAIVE VS OPTIMIZED BENCHMARK COMPLETED")

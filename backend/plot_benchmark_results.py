@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Locate the benchmark results
 BACKEND_DIR = Path(__file__).parent
-CSV_FILE = BACKEND_DIR / "benchmark_comparison_results.csv"
+CSV_FILE = BACKEND_DIR / "benchmark_comparison_results_corrected.csv"
 
 if not CSV_FILE.exists():
     raise FileNotFoundError(
