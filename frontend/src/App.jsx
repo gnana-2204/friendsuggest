@@ -353,6 +353,7 @@ function App() {
   const [searchResults, setSearchResults] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
   const [chatInput, setChatInput] = useState("");
+  const [chatLanguage, setChatLanguage] = useState("en");
   const [messages, setMessages] = useState([
     { from: "bot", text: "Hello! I'm your FriendSphere assistant. How can I help you?" },
   ]);
@@ -398,49 +399,52 @@ function App() {
     }
   }
   async function sendChat(e) {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!chatInput.trim()) return;
+    if (!chatInput.trim()) return;
 
-  const message = chatInput.trim();
-
-  setMessages((old) => [
-    ...old,
-    { from: "user", text: message },
-  ]);
-
-  setChatInput("");
-
-  try {
-    const response = await fetch(`${API_BASE_URL}/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ message }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.detail || "Chat request failed.");
-    }
+    const message = chatInput.trim();
 
     setMessages((old) => [
       ...old,
-      { from: "bot", text: data.reply },
+      { from: "user", text: message },
     ]);
 
-  } catch (error) {
-  setMessages((old) => [
-    ...old,
-    {
-      from: "bot",
-      text: `Chat error: ${error.message}`,
-    },
-  ]);
-}
-}
+    setChatInput("");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message,
+          language: chatLanguage,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Chat request failed.");
+      }
+
+      setMessages((old) => [
+        ...old,
+        { from: "bot", text: data.reply },
+      ]);
+
+    } catch (error) {
+      setMessages((old) => [
+        ...old,
+        {
+          from: "bot",
+          text: `Chat error: ${error.message}`,
+        },
+      ]);
+    }
+  }
 
   return (
     <div className="app">
@@ -694,6 +698,20 @@ function App() {
                 </div>
               ))}
             </div>
+            <div className="chat-language">
+  <label htmlFor="chat-language">Language:</label>
+  <select
+    id="chat-language"
+    value={chatLanguage}
+    onChange={(e) => setChatLanguage(e.target.value)}
+  >
+    <option value="en">English</option>
+    <option value="te">తెలుగు (Telugu)</option>
+    <option value="hi">हिन्दी (Hindi)</option>
+    <option value="ta">தமிழ் (Tamil)</option>
+    <option value="kn">ಕನ್ನಡ (Kannada)</option>
+  </select>
+</div>
             <form className="chat-input-row" onSubmit={sendChat}>
               <input value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
