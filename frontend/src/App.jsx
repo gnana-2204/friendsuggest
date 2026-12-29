@@ -650,8 +650,7 @@ function BFSAnimation({ searchResults }) {
   );
 }
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "/api";
+const API_BASE_URL = "/api";
 
 async function apiFetch(url, options = {}) {
   const requestOptions = {
