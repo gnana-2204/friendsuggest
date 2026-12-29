@@ -24,7 +24,7 @@ app = FastAPI(
 # Allow frontend connections
 FRONTEND_ORIGINS = os.getenv(
     "FRONTEND_ORIGINS",
-    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://[::1]:5173"
+    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://[::1]:5173,https://friendsuggest-frontend.vercel.app"
 ).split(",")
 
 FRONTEND_ORIGINS = [
@@ -402,7 +402,7 @@ def chat(request: ChatRequest):
         },
         "algorithm": {
             "en": "FriendSuggest uses an optimized two-hop BFS approach. It explores direct friends and their connections, counts mutual friends, and ranks eligible recommendations.",
-            "te": "FriendSuggest ఆప్టిమైజ్ చేసిన రెండు-దశల BFS పద్ధతిని ఉపయోగిస్తుంది. ఇది ప్రత్యక్ష స్నేహితులు మరియు వారి కనెక్షన్లను పరిశీలించి, మ్యూచువల్ ఫ్రెండ్స్ సంఖ్యను లెక్కించి సిఫార్సులను ర్యాంక్ చేస్తుంది.",
+            "te": "FriendSuggest ఆప్టిమైజ్ చేసిన రెండు-దశల BFS పద్ధతిని ఉపయోగిస్తుంది. ఇది ప్రత్యక్ష స్నేహితులు మరియు వారి కనెక్షన్లను పరిశీలించి, మ్యూచువల్ స్నేహితుల సంఖ్యను లెక్కించి సిఫార్సులను ర్యాంక్ చేస్తుంది.",
             "hi": "FriendSuggest एक अनुकूलित two-hop BFS विधि का उपयोग करता है। यह सीधे दोस्तों और उनके कनेक्शन को देखता है, आपसी दोस्तों की संख्या गिनता है और सुझावों को क्रम देता है।",
             "ta": "FriendSuggest மேம்படுத்தப்பட்ட two-hop BFS முறையைப் பயன்படுத்துகிறது. இது நேரடி நண்பர்களையும் அவர்களின் இணைப்புகளையும் ஆய்வு செய்து, பொதுவான நண்பர்களைக் கணக்கிட்டு பரிந்துரைகளை வரிசைப்படுத்துகிறது.",
             "kn": "FriendSuggest ಸುಧಾರಿತ two-hop BFS ವಿಧಾನವನ್ನು ಬಳಸುತ್ತದೆ. ಇದು ನೇರ ಸ್ನೇಹಿತರ ಮತ್ತು ಅವರ ಸಂಪರ್ಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರ ಸಂಖ್ಯೆಯನ್ನು ಎಣಿಸಿ ಶಿಫಾರಸುಗಳನ್ನು ಕ್ರಮಗೊಳಿಸುತ್ತದೆ."

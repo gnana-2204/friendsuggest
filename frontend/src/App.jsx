@@ -375,7 +375,7 @@ function BenchmarkPanel({ datasetSize, userId, apiBaseUrl }) {
         }),
       });
 
-      const data = await response.json();
+      const data = await parseApiResponse(response);
 
       if (!response.ok) {
         throw new Error(
@@ -650,7 +650,13 @@ function BFSAnimation({ searchResults }) {
   );
 }
 
-const API_BASE_URL = "/api";
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+
+const API_BASE_URL = import.meta.env.PROD
+  ? (configuredApiUrl && configuredApiUrl !== "/api"
+      ? configuredApiUrl.replace(/\/$/, "")
+      : "https://friendsuggest.vercel.app")
+  : (configuredApiUrl || "/api").replace(/\/$/, "");
 
 async function apiFetch(url, options = {}) {
   const requestOptions = {
@@ -669,6 +675,23 @@ async function apiFetch(url, options = {}) {
         `Could not reach the API. Verify that the frontend and backend servers are running. (${networkError.message})`
       );
     }
+  }
+}
+
+async function parseApiResponse(response) {
+  const text = await response.text();
+
+  if (!text) {
+    throw new Error(`API returned an empty response (HTTP ${response.status}).`);
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    const preview = text.trim().slice(0, 120);
+    throw new Error(
+      `API returned non-JSON content (HTTP ${response.status}): ${preview || "No response body"}`
+    );
   }
 }
 
@@ -715,7 +738,7 @@ async function submitSearch(e) {
       `${API_BASE_URL}/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
     );
 
-    const data = await response.json();
+    const data = await parseApiResponse(response);
 
     if (!response.ok) {
       throw new Error(data.detail || "Unable to find recommendations.");
@@ -766,7 +789,7 @@ async function submitSearch(e) {
       }),
     });
 
-    const data = await response.json();
+    const data = await parseApiResponse(response);
 
     if (!response.ok) {
       throw new Error(data.detail || "Chat request failed.");
