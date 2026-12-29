@@ -653,10 +653,8 @@ function BFSAnimation({ searchResults }) {
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
 
 const API_BASE_URL = import.meta.env.PROD
-  ? (configuredApiUrl && configuredApiUrl !== "/api"
-      ? configuredApiUrl.replace(/\/$/, "")
-      : "https://friendsuggest.vercel.app")
-  : (configuredApiUrl || "/api").replace(/\/$/, "");
+  ? "https://friendsuggest.vercel.app"
+  : "/api";
 
 async function apiFetch(url, options = {}) {
   const requestOptions = {
