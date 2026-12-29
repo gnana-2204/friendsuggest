@@ -1126,42 +1126,339 @@ button {
    RESPONSIVE SPACING
 ========================================== */
 
-@media (max-width: 760px) {
-  .hero-section {
-    min-height: auto;
-    padding: 65px 7% 45px;
-    gap: 25px;
+
+/* ==========================================
+   FRIENDSUGGEST — BENCHMARK EXPERIENCE
+========================================== */
+.connections-heading {
+  position: relative;
+  width: 100%;
+  padding-right: 190px;
+}
+
+.benchmark-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+  z-index: 5;
+  padding: 11px 17px;
+  border: 1px solid #D5A642;
+  border-radius: 7px;
+  background: #FFFDF8;
+  color: #233F68;
+  font-weight: 700;
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+}
+
+.benchmark-toggle:hover {
+  background: #233F68;
+  color: white;
+  transform: translateY(-2px);
+}
+
+.benchmark-panel {
+  width: 100%;
+  margin: 35px auto 0;
+  padding: 28px;
+  border: 1px solid #E5DFD2;
+  border-radius: 12px;
+  background: #FFFDF8;
+  text-align: left;
+  box-shadow: 0 8px 25px rgba(23, 43, 77, 0.06);
+  animation: benchmark-enter 0.35s ease-out;
+}
+
+.benchmark-panel h2 {
+  font-family: 'Playfair Display', serif;
+  color: #172B4D;
+  margin-top: 0;
+}
+
+.benchmark-subtitle {
+  color: #758092;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.benchmark-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: 28px;
+}
+
+.benchmark-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.benchmark-metric-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #233F68;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.benchmark-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.benchmark-bar-row {
+  display: grid;
+  grid-template-columns: 85px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.benchmark-bar-label {
+  color: #687486;
+  font-size: 12px;
+}
+
+.benchmark-bar-track {
+  height: 13px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #EAE7DF;
+}
+
+.benchmark-bar {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  transition: width 1s cubic-bezier(.2,.7,.2,1);
+}
+
+.benchmark-bar.naive {
+  background: #C99A4A;
+}
+
+.benchmark-bar.optimized {
+  background: #315C83;
+}
+
+.benchmark-value {
+  color: #526783;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.benchmark-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 22px;
+  color: #687486;
+  font-size: 12px;
+}
+
+.benchmark-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.benchmark-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.benchmark-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 25px;
+}
+
+.benchmark-detail-card {
+  padding: 16px;
+  border: 1px solid #E5DFD2;
+  border-radius: 8px;
+  background: #F8F5EC;
+}
+
+.benchmark-detail-card small {
+  display: block;
+  color: #758092;
+  font-size: 11px;
+}
+
+.benchmark-detail-card strong {
+  display: block;
+  margin-top: 7px;
+  color: #172B4D;
+  font-size: 19px;
+}
+
+.benchmark-note {
+  margin-top: 20px;
+  color: #758092;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+@keyframes benchmark-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* BFS network animation */
+
+.bfs-visual {
+  width: 100%;
+  margin: 28px auto;
+  padding: 22px;
+  border: 1px solid #E5DFD2;
+  border-radius: 12px;
+  background: #FFFDF8;
+  overflow: hidden;
+}
+
+.bfs-visual h3 {
+  margin-top: 0;
+  color: #233F68;
+  font-family: 'Playfair Display', serif;
+}
+
+.bfs-network {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-height: 100px;
+}
+
+.bfs-node {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #D5A642;
+  background: #F8F5EC;
+  color: #233F68;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transform: scale(0.7);
+  animation: node-appear 0.45s ease forwards;
+}
+
+.bfs-node.root {
+  background: #233F68;
+  color: white;
+  border-color: #233F68;
+}
+
+.bfs-node.direct {
+  background: #EAD9AF;
+}
+
+.bfs-node.second-degree {
+  border-color: #315C83;
+  background: #EAF0F7;
+}
+
+.bfs-node.recommended {
+  border-color: #B58A36;
+  background: #F5E8C9;
+}
+
+@keyframes node-appear {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bfs-status {
+  margin-top: 16px;
+  color: #687486;
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .benchmark-toggle {
+    position: static;
+    margin: 0 auto 20px;
   }
 
-  .hero-copy h1 {
-    font-size: 39px;
-    line-height: 1.25;
+  .benchmark-details {
+    grid-template-columns: 1fr;
   }
 
-  .compass-wrap {
-    min-height: 320px;
+  .benchmark-panel {
+    padding: 18px;
   }
 
-  .antique-compass {
-    width: min(78vw, 300px);
+  .benchmark-bar-row {
+    grid-template-columns: 70px minmax(0, 1fr);
   }
 
-  .home-intro {
-    min-height: 85svh;
-    padding: 80px 8%;
+  .bfs-visual {
+    padding: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .benchmark-panel,
+  .bfs-node {
+    animation: none;
   }
 
-  .inner-page {
-    padding: 65px 0 90px;
+  .benchmark-bar {
+    transition: none;
+  }
+}
+/* Disabled benchmark button */
+.benchmark-panel > button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+  .connections-heading {
+    padding-right: 0;
   }
 
-  .page-lead {
-    margin-bottom: 40px;
+  .benchmark-toggle {
+    position: static;
+    display: block;
+    margin: 12px auto 20px;
   }
 
-  .degree-grid,
-  .steps-grid,
-  .team-grid {
-    margin-top: 40px;
+  .benchmark-details {
+    grid-template-columns: 1fr;
+  }
+
+  .benchmark-panel {
+    padding: 18px;
+  }
+
+  .benchmark-bar-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+
+  .bfs-visual {
+    padding: 15px;
   }
 }

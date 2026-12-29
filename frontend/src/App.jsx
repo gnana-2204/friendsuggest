@@ -341,8 +341,338 @@ function BackToHome({ onClick }) {
     </button>
   );
 }
+
+function BenchmarkPanel({ datasetSize, userId, apiBaseUrl }) {
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [animated, setAnimated] = useState(false);
+
+  async function loadBenchmark() {
+    const selectedUserId = userId.trim();
+
+    if (!selectedUserId) {
+      setError("Please enter your User ID in the search form first.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setResults(null);
+    setAnimated(false);
+
+      try {
+      console.log("Benchmark API URL:", `${apiBaseUrl}/benchmark/run`);
+
+      const response = await apiFetch(`${apiBaseUrl}/benchmark/run`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          dataset_size: Number(datasetSize),
+          user_id: selectedUserId,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Unable to run the live benchmark."
+        );
+      }
+
+      setResults(data);
+
+      setTimeout(() => {
+        setAnimated(true);
+      }, 100);
+
+    } catch (err) {
+      console.error("Live benchmark error:", err);
+      setError(
+        `Backend connection failed: ${err.message}. Check the browser console for details.`
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function formatValue(value, digits = 4) {
+    if (value === null || value === undefined) return "N/A";
+
+    return Number(value).toLocaleString("en-IN", {
+      maximumFractionDigits: digits,
+    });
+  }
+
+  function formatMetric(value, unit) {
+    if (unit === "latency") return `${formatValue(value, 5)} ms`;
+    if (unit === "memory") return `${formatValue(value, 6)} MB`;
+    return formatValue(value, 0);
+  }
+
+  const naive = results?.algorithms?.naive;
+  const optimized = results?.algorithms?.optimized;
+
+  const metrics = [
+    {
+      key: "average_latency_ms",
+      title: "Average execution time",
+      unit: "latency",
+    },
+    {
+      key: "users_examined",
+      title: "Users examined",
+      unit: "count",
+    },
+    {
+      key: "edges_examined",
+      title: "Edges examined",
+      unit: "count",
+    },
+    {
+      key: "peak_additional_memory_mb",
+      title: "Peak additional traced memory",
+      unit: "memory",
+    },
+  ];
+
+  return (
+    <section className="benchmark-panel">
+      <p className="eyebrow">LIVE PERFORMANCE ANALYSIS</p>
+
+      <h2>Naive vs Optimized BFS</h2>
+
+      <p className="benchmark-subtitle">
+        Run both algorithms for User ID{" "}
+        <strong>{userId.trim() || "Not entered"}</strong> using the{" "}
+        {Number(datasetSize).toLocaleString("en-IN")}-user dataset.
+      </p>
+
+      <button
+        className="primary-button"
+        type="button"
+        onClick={loadBenchmark}
+        disabled={loading}
+      >
+        {loading ? "Running Benchmark..." : "Run Live Benchmark →"}
+      </button>
+
+      {loading && (
+        <p className="search-message">
+          Running both algorithms and measuring their performance. Please wait...
+        </p>
+      )}
+
+      {error && (
+        <p className="search-message" role="alert">
+          {error}
+        </p>
+      )}
+
+      {results && naive && optimized && (
+        <>
+          <div className="benchmark-details">
+            <div className="benchmark-detail-card">
+              <small>Selected User ID</small>
+              <strong>{results.user_id}</strong>
+            </div>
+
+            <div className="benchmark-detail-card">
+              <small>Dataset Size</small>
+              <strong>
+                {Number(results.dataset_users).toLocaleString("en-IN")}
+              </strong>
+            </div>
+
+            <div className="benchmark-detail-card">
+              <small>Benchmark Repetitions</small>
+              <strong>{results.repetitions}</strong>
+            </div>
+
+            <div className="benchmark-detail-card">
+              <small>Recommendations Generated</small>
+              <strong>{results.recommendation_count}</strong>
+            </div>
+
+            <div className="benchmark-detail-card">
+              <small>Measured Speedup</small>
+              <strong>{formatValue(results.speedup, 2)}×</strong>
+            </div>
+
+            <div className="benchmark-detail-card">
+              <small>Correctness Verification</small>
+              <strong>
+                {results.results_match ? "Passed ✓" : "Mismatch ✗"}
+              </strong>
+            </div>
+          </div>
+
+          <div className="benchmark-legend">
+            <span>
+              <i style={{ background: "#C99A4A" }} />
+              Naive Algorithm
+            </span>
+
+            <span>
+              <i style={{ background: "#315C83" }} />
+              Optimized BFS
+            </span>
+          </div>
+
+          <div className="benchmark-chart">
+            {metrics.map((metric) => {
+              const naiveValue = Number(naive[metric.key]);
+              const optimizedValue = Number(optimized[metric.key]);
+
+              const maximum = Math.max(
+                naiveValue,
+                optimizedValue,
+                0.000001
+              );
+
+              return (
+                <div className="benchmark-metric" key={metric.key}>
+                  <div className="benchmark-metric-title">
+                    {metric.title}
+                  </div>
+
+                  <div className="benchmark-bars">
+                    {[
+                      {
+                        label: "Naive",
+                        value: naiveValue,
+                        type: "naive",
+                      },
+                      {
+                        label: "Optimized",
+                        value: optimizedValue,
+                        type: "optimized",
+                      },
+                    ].map((item) => (
+                      <div className="benchmark-bar-row" key={item.type}>
+                        <span className="benchmark-bar-label">
+                          {item.label}
+                        </span>
+
+                        <div className="benchmark-bar-track">
+                          <div
+                            className={`benchmark-bar ${item.type}`}
+                            style={{
+                              width: animated
+                                ? `${
+                                    item.value > 0
+                                      ? Math.max(
+                                          (item.value / maximum) * 100,
+                                          0.5
+                                        )
+                                      : 0
+                                  }%`
+                                : "0%",
+                            }}
+                          />
+                        </div>
+
+                        <span className="benchmark-value">
+                          {formatMetric(item.value, metric.unit)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="benchmark-note">
+            These measurements are generated live for the selected user and
+            dataset. Execution time is the average across the displayed
+            repetitions. Memory is peak additional traced Python allocation,
+            not total process RAM. Users and edges examined are backend
+            work counters.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function BFSAnimation({ searchResults }) {
+  const directFriends = searchResults?.first_degree || [];
+  const recommendations = searchResults?.second_degree || [];
+
+  return (
+    <section className="bfs-visual">
+      <p className="eyebrow">TWO-HOP NETWORK EXPLORATION</p>
+      <h3>How BFS explores your network</h3>
+
+      <div className="bfs-network">
+        <div
+          className="bfs-node root"
+          style={{ animationDelay: "0s" }}
+        >
+          You
+        </div>
+
+        {directFriends.slice(0, 5).map((friend, index) => (
+          <div
+            className="bfs-node direct"
+            key={`direct-${friend.user_id}`}
+            style={{ animationDelay: `${0.35 + index * 0.2}s` }}
+            title={`Direct connection: ${friend.user_id}`}
+          >
+            {friend.user_id}
+          </div>
+        ))}
+
+        {recommendations.slice(0, 5).map((friend, index) => (
+          <div
+            className="bfs-node recommended"
+            key={`recommended-${friend.user_id}`}
+            style={{ animationDelay: `${1.2 + index * 0.2}s` }}
+            title={`${friend.mutual_friends} mutual friends`}
+          >
+            {friend.user_id}
+          </div>
+        ))}
+      </div>
+
+      <p className="bfs-status">
+        {searchResults
+          ? `Showing ${Math.min(directFriends.length, 5)} direct connections and ${Math.min(recommendations.length, 5)} recommendations from your results.`
+          : "Exploring direct connections and their connections..."}
+      </p>
+    </section>
+  );
+}
+
 const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+  import.meta.env.VITE_API_URL || "/api";
+
+async function apiFetch(url, options = {}) {
+  const requestOptions = {
+    ...options,
+    cache: "no-store",
+  };
+
+  try {
+    return await fetch(url, requestOptions);
+  } catch (networkError) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      return await fetch(url, requestOptions);
+    } catch {
+      throw new Error(
+        `Could not reach the API. Verify that the frontend and backend servers are running. (${networkError.message})`
+      );
+    }
+  }
+}
+
 function App() {
   const [page, setPage] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -352,7 +682,9 @@ function App() {
   const [searchMessage, setSearchMessage] = useState("");
   const [searchResults, setSearchResults] = useState(null);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [chatInput, setChatInput] = useState("");
+  const [benchmarkOpen, setBenchmarkOpen] = useState(false);
+const [showBfsAnimation, setShowBfsAnimation] = useState(false);
+const [chatInput, setChatInput] = useState("");
   const [chatLanguage, setChatLanguage] = useState("en");
   const [messages, setMessages] = useState([
     { from: "bot", text: "Hello! I'm your FriendSphere assistant. How can I help you?" },
@@ -365,86 +697,97 @@ function App() {
     setSearchMessage("");
   }
 
-  async function submitSearch(e) {
-    e.preventDefault();
+  
+async function submitSearch(e) {
+  e.preventDefault();
 
-    if (!userId.trim()) {
-      setSearchMessage("Please enter your User ID.");
-      return;
-    }
-
-    setSearchLoading(true);
-    setSearchMessage("");
-    setSearchResults(null);
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Unable to find recommendations.");
-      }
-
-      setSearchResults(data);
-      setSearchMessage("Recommendations loaded successfully!");
-
-    } catch (error) {
-      setSearchMessage(error.message || "Could not connect to the backend.");
-
-    } finally {
-      setSearchLoading(false);
-    }
+  if (!userId.trim()) {
+    setSearchMessage("Please enter your User ID.");
+    return;
   }
+
+  setSearchLoading(true);
+  setSearchMessage("");
+  setSearchResults(null);
+  setShowBfsAnimation(true);
+
+  try {
+    const response = await apiFetch(
+      `${API_BASE_URL}/recommend/${encodeURIComponent(userId.trim())}?dataset_size=${datasetSize}`
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to find recommendations.");
+    }
+
+    setSearchResults(data);
+    setSearchMessage("Recommendations loaded successfully!");
+
+    // Keep the network visualization visible briefly after results arrive.
+    setTimeout(() => {
+      setShowBfsAnimation(false);
+    }, 2800);
+
+  } catch (error) {
+    setSearchMessage(
+      error.message || "Could not connect to the backend."
+    );
+    setShowBfsAnimation(false);
+
+  } finally {
+    setSearchLoading(false);
+  }
+}
+
   async function sendChat(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    if (!chatInput.trim()) return;
+  if (!chatInput.trim()) return;
 
-    const message = chatInput.trim();
+  const message = chatInput.trim();
+
+  setMessages((old) => [
+    ...old,
+    { from: "user", text: message },
+  ]);
+
+  setChatInput("");
+
+  try {
+    const response = await apiFetch(`${API_BASE_URL}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message,
+        language: chatLanguage,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Chat request failed.");
+    }
 
     setMessages((old) => [
       ...old,
-      { from: "user", text: message },
+      { from: "bot", text: data.reply },
     ]);
 
-    setChatInput("");
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message,
-          language: chatLanguage,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Chat request failed.");
-      }
-
-      setMessages((old) => [
-        ...old,
-        { from: "bot", text: data.reply },
-      ]);
-
-    } catch (error) {
-      setMessages((old) => [
-        ...old,
-        {
-          from: "bot",
-          text: `Chat error: ${error.message}`,
-        },
-      ]);
-    }
+  } catch (error) {
+    setMessages((old) => [
+      ...old,
+      {
+        from: "bot",
+        text: `Chat error: ${error.message}`,
+      },
+    ]);
   }
+}
 
   return (
     <div className="app">
@@ -516,10 +859,31 @@ function App() {
           </>
         )}
 
-        {page === "connections" && (
-          <section className="inner-page connections-page">
-            <p className="eyebrow">EXPLORE YOUR NETWORK</p>
-            <h1>Find Your Connections</h1>
+        
+{page === "connections" && (
+  <section className="inner-page connections-page">
+    <div className="connections-heading">
+      <p className="eyebrow">EXPLORE YOUR NETWORK</p>
+
+      <button
+        className="benchmark-toggle"
+        type="button"
+        onClick={() => setBenchmarkOpen((open) => !open)}
+      >
+        {benchmarkOpen ? "Close Benchmark ×" : "View Benchmark ↗"}
+      </button>
+
+      <h1>Find Your Connections</h1>
+    </div>
+
+    {benchmarkOpen && (
+      <BenchmarkPanel
+  datasetSize={datasetSize}
+  userId={userId}
+  apiBaseUrl={API_BASE_URL}
+/>
+    )}
+
             <p>Enter your User ID to discover connections across your network.</p>
             <form className="search-form" onSubmit={submitSearch}>
               <label htmlFor="user-id">User ID</label>
@@ -542,9 +906,15 @@ function App() {
               <button className="primary-button" type="submit">Find Connections →</button>
             </form>
             {searchMessage && <p className="search-message">{searchMessage}</p>}
-            {searchLoading && <p>Loading connections...</p>}
+            
+{searchLoading && <p>Loading connections...</p>}
+
+{showBfsAnimation && (
+  <BFSAnimation searchResults={searchResults} />
+)}
 
 {searchResults && (
+
   <div className="search-results">
 
     <h2>Connections for User {searchResults.user_id}</h2>

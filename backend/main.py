@@ -1,11 +1,17 @@
+import csv
 import json
 import os
+import time
+import tracemalloc
+
 from functools import lru_cache
+from statistics import mean
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.algorithms.naive import naive_friend_suggestions
 from backend.algorithms.optimized import recommend_friends
 
 # Create FastAPI application
@@ -18,7 +24,7 @@ app = FastAPI(
 # Allow frontend connections
 FRONTEND_ORIGINS = os.getenv(
     "FRONTEND_ORIGINS",
-    "http://localhost:3000,http://localhost:5173"
+    "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173,http://[::1]:5173"
 ).split(",")
 
 FRONTEND_ORIGINS = [
@@ -47,11 +53,17 @@ DATASETS = {
     100000: "dataset_100000.json",
     500000: "dataset_500000.json"
 }
+BENCHMARK_FILE = os.path.join(
+    os.path.dirname(__file__),
+    "benchmark_comparison_results_corrected.csv"
+)
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     language: str = "en"
-
+class BenchmarkRequest(BaseModel):
+    dataset_size: int
+    user_id: str
 @lru_cache(maxsize=1)
 def load_graph(dataset_size):
     filename = DATASETS.get(dataset_size)
@@ -89,7 +101,56 @@ def load_graph(dataset_size):
             detail=f"Dataset file is invalid: {filename}"
         )
 
+@lru_cache(maxsize=1)
+def load_benchmark_results():
+    if not os.path.isfile(BENCHMARK_FILE):
+        raise HTTPException(
+            status_code=404,
+            detail="Benchmark results file not found."
+        )
 
+    results = {}
+
+    try:
+        with open(
+            BENCHMARK_FILE,
+            "r",
+            encoding="utf-8",
+            newline=""
+        ) as file:
+            reader = csv.DictReader(file)
+
+            for row in reader:
+                dataset_size = int(row["dataset_users"])
+                algorithm = row["algorithm"].lower()
+
+                results.setdefault(dataset_size, {})
+
+                results[dataset_size][algorithm] = {
+                    "average_latency_ms": float(
+                        row["average_latency_ms"]
+                    ),
+                    "average_users_examined": float(
+                        row["average_users_examined"]
+                    ),
+                    "average_edges_examined": float(
+                        row["average_edges_examined"]
+                    ),
+                    "peak_additional_memory_mb": float(
+                        row["peak_additional_memory_mb"]
+                    ),
+                    "queries": int(row["queries"]),
+                    "repetitions": int(row["repetitions"])
+                }
+
+        return results
+
+    except (ValueError, KeyError, csv.Error) as error:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Invalid benchmark results file: {error}"
+        )
+    
 @app.get("/")
 def home():
     return {
@@ -135,6 +196,166 @@ def get_recommendations(user_id: str, dataset_size: int = 1000):
         "second_degree": second_degree,
         "total_first_degree": len(first_degree),
         "total_recommendations": len(second_degree)
+    }
+@app.get("/benchmark/{dataset_size}")
+def get_benchmark_results(dataset_size: int):
+
+    if dataset_size not in DATASETS:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid dataset size."
+        )
+
+    results = load_benchmark_results()
+
+    dataset_results = results.get(dataset_size)
+
+    if not dataset_results:
+        raise HTTPException(
+            status_code=404,
+            detail="Benchmark results not available for this dataset."
+        )
+
+    return {
+        "dataset_users": dataset_size,
+        "algorithms": dataset_results
+    }
+@app.post("/benchmark/run")
+def run_live_benchmark(request: BenchmarkRequest):
+
+    dataset_size = request.dataset_size
+    user_id = str(request.user_id)
+
+    if dataset_size not in DATASETS:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid dataset size."
+        )
+
+    graph = load_graph(dataset_size)
+
+    if user_id not in graph:
+        raise HTTPException(
+            status_code=404,
+            detail=f"User ID {user_id} not found in this dataset."
+        )
+
+    # Run both algorithms and measure average execution time.
+    def measure_time(function, repetitions=5):
+
+        timings = []
+        result = None
+
+        for _ in range(repetitions):
+            start = time.perf_counter()
+
+            result = function(graph, user_id)
+
+            end = time.perf_counter()
+
+            timings.append((end - start) * 1000)
+
+        return mean(timings), result
+
+    naive_time, naive_result = measure_time(
+        naive_friend_suggestions
+    )
+
+    optimized_time, optimized_result = measure_time(
+        recommend_friends
+    )
+
+    # Normalize both outputs for correctness comparison.
+    naive_normalized = [
+        (item["user_id"], item["mutual_friends"])
+        for item in naive_result
+    ]
+
+    optimized_normalized = [
+        (user, count)
+        for user, count in optimized_result
+    ]
+
+    results_match = naive_normalized == optimized_normalized
+
+    # Measure additional traced memory separately.
+    def measure_memory(function):
+
+        tracemalloc.start()
+        tracemalloc.reset_peak()
+
+        function(graph, user_id)
+
+        _, peak_memory = tracemalloc.get_traced_memory()
+
+        tracemalloc.stop()
+
+        return peak_memory / (1024 * 1024)
+
+    naive_memory = measure_memory(naive_friend_suggestions)
+    optimized_memory = measure_memory(recommend_friends)
+
+    # Calculate graph-work counters.
+    direct_friends = set(graph[user_id])
+
+    naive_users_examined = len(graph) - 1
+
+    naive_edges_examined = sum(
+        len(graph[candidate])
+        for candidate in graph
+        if candidate != user_id
+        and candidate not in direct_friends
+    )
+
+    expanded_nodes = {user_id} | direct_friends
+
+    optimized_edges_examined = sum(
+        len(graph.get(node, set()))
+        for node in expanded_nodes
+    )
+
+    optimized_users_examined = len(
+        expanded_nodes |
+        {
+            neighbor
+            for node in expanded_nodes
+            for neighbor in graph.get(node, set())
+        }
+    )
+
+    speedup = (
+        naive_time / optimized_time
+        if optimized_time > 0
+        else None
+    )
+
+    return {
+        "dataset_users": dataset_size,
+        "user_id": user_id,
+        "repetitions": 5,
+        "results_match": results_match,
+        "recommendation_count": len(optimized_result),
+        "speedup": round(speedup, 2) if speedup else None,
+
+        "algorithms": {
+            "naive": {
+                "average_latency_ms": round(naive_time, 6),
+                "users_examined": naive_users_examined,
+                "edges_examined": naive_edges_examined,
+                "peak_additional_memory_mb": round(
+                    naive_memory, 6
+                )
+            },
+
+            "optimized": {
+                "average_latency_ms": round(optimized_time, 6),
+                "users_examined": optimized_users_examined,
+                "edges_examined": optimized_edges_examined,
+                "peak_additional_memory_mb": round(
+                    optimized_memory, 6
+                )
+            }
+        }
     }
 @app.post("/chat")
 def chat(request: ChatRequest):
