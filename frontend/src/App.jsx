@@ -721,6 +721,64 @@ async function parseApiResponse(response) {
   }
 }
 
+const CHAT_UI = {
+  en: {
+    welcome: "Hi! Ask me about connections, mutual friends, recommendations, datasets, or BFS. Typos are okay.",
+    inviteFirst: "Your connection buddy is here.",
+    inviteSecond: "Ask about your network—typos won't scare me.",
+    language: "Language:",
+    placeholder: "Type a message...",
+    thinking: "Thinking",
+    send: "Send message",
+    close: "Close chat",
+    subtitle: "FriendSuggest quick help",
+  },
+  te: {
+    welcome: "హలో! కనెక్షన్లు, మ్యూచువల్ ఫ్రెండ్స్, సిఫార్సులు, డేటాసెట్‌లు లేదా BFS గురించి అడగండి. టైపింగ్ తప్పులు పర్వాలేదు.",
+    inviteFirst: "మీ కనెక్షన్ సహాయకుడు ఇక్కడ ఉన్నారు.",
+    inviteSecond: "మీ నెట్‌వర్క్ గురించి అడగండి—టైపింగ్ తప్పులు పర్వాలేదు.",
+    language: "భాష:",
+    placeholder: "సందేశాన్ని టైప్ చేయండి...",
+    thinking: "ఆలోచిస్తున్నాను",
+    send: "సందేశం పంపండి",
+    close: "చాట్ మూసివేయండి",
+    subtitle: "FriendSuggest సహాయకుడు",
+  },
+  hi: {
+    welcome: "नमस्ते! कनेक्शन, आपसी मित्रों, सुझावों, डेटासेट या BFS के बारे में पूछें। टाइपिंग की गलतियाँ ठीक हैं।",
+    inviteFirst: "आपका कनेक्शन सहायक यहाँ है।",
+    inviteSecond: "अपने नेटवर्क के बारे में पूछें—टाइपिंग की गलतियाँ ठीक हैं।",
+    language: "भाषा:",
+    placeholder: "संदेश लिखें...",
+    thinking: "सोच रहा हूँ",
+    send: "संदेश भेजें",
+    close: "चैट बंद करें",
+    subtitle: "FriendSuggest सहायक",
+  },
+  ta: {
+    welcome: "வணக்கம்! இணைப்புகள், பொதுவான நண்பர்கள், பரிந்துரைகள், தரவுத்தொகுப்புகள் அல்லது BFS பற்றி கேளுங்கள். தட்டச்சுப் பிழைகள் பரவாயில்லை.",
+    inviteFirst: "உங்கள் இணைப்பு உதவியாளர் இங்கே இருக்கிறார்.",
+    inviteSecond: "உங்கள் வலையமைப்பைப் பற்றி கேளுங்கள்—தட்டச்சுப் பிழைகள் பரவாயில்லை.",
+    language: "மொழி:",
+    placeholder: "செய்தியைத் தட்டச்சு செய்யுங்கள்...",
+    thinking: "சிந்திக்கிறேன்",
+    send: "செய்தி அனுப்பு",
+    close: "உரையாடலை மூடு",
+    subtitle: "FriendSuggest உதவியாளர்",
+  },
+  kn: {
+    welcome: "ನಮಸ್ಕಾರ! ಸಂಪರ್ಕಗಳು, ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರು, ಶಿಫಾರಸುಗಳು, ಡೇಟಾಸೆಟ್‌ಗಳು ಅಥವಾ BFS ಬಗ್ಗೆ ಕೇಳಿ. ಟೈಪಿಂಗ್ ತಪ್ಪುಗಳು ಪರವಾಗಿಲ್ಲ.",
+    inviteFirst: "ನಿಮ್ಮ ಸಂಪರ್ಕ ಸಹಾಯಕ ಇಲ್ಲಿದ್ದಾನೆ.",
+    inviteSecond: "ನಿಮ್ಮ ನೆಟ್‌ವರ್ಕ್ ಬಗ್ಗೆ ಕೇಳಿ—ಟೈಪಿಂಗ್ ತಪ್ಪುಗಳು ಪರವಾಗಿಲ್ಲ.",
+    language: "ಭಾಷೆ:",
+    placeholder: "ಸಂದೇಶವನ್ನು ಟೈಪ್ ಮಾಡಿ...",
+    thinking: "ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ",
+    send: "ಸಂದೇಶ ಕಳುಹಿಸಿ",
+    close: "ಚಾಟ್ ಮುಚ್ಚಿ",
+    subtitle: "FriendSuggest ಸಹಾಯಕ",
+  },
+};
+
 function App() {
   const [page, setPage] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -734,9 +792,10 @@ function App() {
 const [showBfsAnimation, setShowBfsAnimation] = useState(false);
 const [chatInput, setChatInput] = useState("");
   const [chatLanguage, setChatLanguage] = useState("en");
+  const chatText = CHAT_UI[chatLanguage] || CHAT_UI.en;
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [messages, setMessages] = useState([
-    { from: "bot", text: "Hi! Ask me about connections, mutual friends, recommendations, datasets, or BFS. Typos are okay." },
+    { from: "bot", text: CHAT_UI.en.welcome },
   ]);
   const [openFaq, setOpenFaq] = useState(null);
 
@@ -744,6 +803,14 @@ const [chatInput, setChatInput] = useState("");
     setPage(nextPage);
     setMenuOpen(false);
     setSearchMessage("");
+  }
+
+  function changeChatLanguage(nextLanguage) {
+    const nextChatText = CHAT_UI[nextLanguage] || CHAT_UI.en;
+    setChatLanguage(nextLanguage);
+    setMessages((old) => old.length === 1 && old[0].from === "bot"
+      ? [{ ...old[0], text: nextChatText.welcome }]
+      : old);
   }
 
   
@@ -1115,9 +1182,9 @@ async function submitSearch(e) {
       <div className="assistant-area">
         {!chatOpen && (
   <div className="assistant-greeting">
-    Your connection buddy is here.
+            {chatText.inviteFirst}
     <br />
-    Ask about your network—typos won't scare me.
+            {chatText.inviteSecond}
   </div>
 )}
         {chatOpen && (
@@ -1125,9 +1192,9 @@ async function submitSearch(e) {
             <div className="chat-header">
               <div>
                 <strong>FriendSphere Assistant</strong>
-                <small>FriendSuggest quick help</small>
+                <small>{chatText.subtitle}</small>
               </div>
-              <button onClick={() => setChatOpen(false)} aria-label="Close chat">×</button>
+              <button onClick={() => setChatOpen(false)} aria-label={chatText.close}>×</button>
             </div>
             <div className="chat-messages">
               {messages.map((message, index) => (
@@ -1137,16 +1204,16 @@ async function submitSearch(e) {
               ))}
               {isChatLoading && (
                 <div className="chat-message bot chat-typing" role="status">
-                  Thinking<span aria-hidden="true">…</span>
+                  {chatText.thinking}<span aria-hidden="true">…</span>
                 </div>
               )}
             </div>
             <div className="chat-language">
-  <label htmlFor="chat-language">Language:</label>
+              <label htmlFor="chat-language">{chatText.language}</label>
   <select
     id="chat-language"
     value={chatLanguage}
-    onChange={(e) => setChatLanguage(e.target.value)}
+                onChange={(e) => changeChatLanguage(e.target.value)}
   >
     <option value="en">English</option>
     <option value="te">తెలుగు (Telugu)</option>
@@ -1158,9 +1225,9 @@ async function submitSearch(e) {
             <form className="chat-input-row" onSubmit={sendChat}>
               <input value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Type a message..." />
+                placeholder={chatText.placeholder} />
               <button type="submit" disabled={isChatLoading || !chatInput.trim()}
-                aria-label="Send message">➤</button>
+                aria-label={chatText.send}>➤</button>
             </form>
           </section>
         )}

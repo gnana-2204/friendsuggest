@@ -22,6 +22,7 @@ The project compares a Naive recommendation algorithm with an optimized, queue-b
 - Provides a FastAPI backend and React frontend.
 - Supports multiple social network dataset sizes.
 - Includes a chatbot interface.
+- Provides chatbot replies in English, Telugu, Hindi, Tamil, and Kannada based on the selected language.
 
 ## How Friend Recommendation Works
 

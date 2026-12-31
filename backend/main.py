@@ -69,7 +69,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
-    language: str = "en"
+    language: Literal["en", "te", "hi", "ta", "kn"] = "en"
     history: list[ChatMessage] = Field(default_factory=list, max_length=10)
 class BenchmarkRequest(BaseModel):
     dataset_size: int
@@ -367,13 +367,53 @@ def run_live_benchmark(request: BenchmarkRequest):
             }
         }
     }
-def offline_chat_reply(message: str) -> str:
-    normalized = re.sub(r"[^a-z0-9]+", " ", message.casefold()).strip()
+def offline_chat_reply(message: str, language: str = "en") -> str:
+    language = language if language in {"en", "te", "hi", "ta", "kn"} else "en"
+    normalized = re.sub(r"[^\w]+", " ", message.casefold(), flags=re.UNICODE).strip()
     words = normalized.split()
 
-    def mentions(*terms: str) -> bool:
-        for term in terms:
-            if " " in term and term in normalized:
+    intent_terms = {
+        "third_degree": (
+            "third degree", "మూడవ స్థాయి", "तीसरी डिग्री", "तृतीय स्तर",
+            "மூன்றாம் நிலை", "ಮೂರನೇ ಹಂತ",
+        ),
+        "first_degree": (
+            "first degree", "direct connection", "direct friend", "మొదటి స్థాయి",
+            "पहली डिग्री", "सीधे कनेक्शन", "முதல் நிலை", "நேரடி இணைப்பு",
+            "ಮೊದಲ ಹಂತ", "ನೇರ ಸಂಪರ್ಕ",
+        ),
+        "second_degree": (
+            "second degree", "friends of friends", "రెండవ స్థాయి", "दूसरी डिग्री",
+            "दोस्तों के दोस्त", "இரண்டாம் நிலை", "நண்பர்களின் நண்பர்கள்",
+            "ಎರಡನೇ ಹಂತ", "ಸ್ನೇಹಿತರ ಸ್ನೇಹಿತರು",
+        ),
+        "mutual": (
+            "mutual", "common friends", "shared friends", "మ్యూచువల్",
+            "ఉమ్మడి స్నేహితులు", "आपसी मित्र", "साझा दोस्त", "பொதுவான நண்பர்கள்",
+            "ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರು", "ಪರಸ್ಪರ ಸ್ನೇಹಿತರು",
+        ),
+        "algorithm": (
+            "algorithm", "optimized", "bfs", "breadth", "అల్గారిథమ్", "బీఎఫ్ఎస్",
+            "एल्गोरिदम", "बीएफएस", "அல்காரிதம்", "பிஎஃப்எஸ்", "ಅಲ್ಗಾರಿದಮ್", "ಬಿಎಫ್ಎಸ್",
+        ),
+        "dataset": (
+            "dataset", "users", "data size", "డేటాసెట్", "వినియోగదారులు",
+            "डेटासेट", "उपयोगकर्ता", "தரவுத்தொகுப்பு", "பயனர்கள்", "ಡೇಟಾಸೆಟ್", "ಬಳಕೆದಾರರು",
+        ),
+        "recommendation": (
+            "recommend", "recommendation", "suggestion", "find connection",
+            "సిఫార్సు", "సూచనలు", "सुझाव", "सिफारिश", "பரிந்துரை", "பரிந்துரைகள்",
+            "ಶಿಫಾರಸು", "ಸಲಹೆ",
+        ),
+        "greeting": (
+            "hello", "hey", "hii", "hai", "hi", "హలో", "నమస్కారం", "नमस्ते",
+            "नमस्कार", "வணக்கம்", "ನಮಸ್ಕಾರ",
+        ),
+    }
+
+    def mentions(intent: str) -> bool:
+        for term in intent_terms[intent]:
+            if term in normalized:
                 return True
             if term in words:
                 return True
@@ -385,36 +425,96 @@ def offline_chat_reply(message: str) -> str:
                 return True
         return False
 
-    if mentions("third degree", "third-degree"):
-        answer = "FriendSuggest currently focuses on first- and second-degree connections, not third-degree recommendations."
-    elif mentions("first degree", "first-degree", "direct connection", "direct friend"):
-        answer = "First-degree connections are people directly linked to your selected User ID."
-    elif mentions("second degree", "second-degree", "friends of friends"):
-        answer = "Second-degree connections are friends of your direct friends, ranked by shared mutual friends."
-    elif mentions("mutual", "common friends", "shared friends"):
-        answer = "Mutual friends are people connected to both users. FriendSuggest counts them to rank second-degree recommendations."
-    elif mentions("algorithm", "optimized", "bfs", "breadth"):
-        answer = "FriendSuggest uses two-hop BFS: it explores your direct friends and their connections, then ranks eligible people by mutual-friend count."
-    elif mentions("dataset", "users", "data size"):
-        answer = "Available datasets contain 1,000, 10,000, 50,000, 100,000, or 500,000 users."
-    elif mentions("recommend", "recommendation", "suggestion", "find connection"):
-        answer = "Enter a User ID, choose a dataset, and select Find Connections to see direct connections and second-degree recommendations."
-    elif mentions("hello", "hey", "hii", "hai", "hi"):
-        answer = "Hi! Ask me about connections, mutual friends, recommendations, datasets, or how the BFS works."
+    if mentions("third_degree"):
+        intent = "third_degree"
+    elif mentions("first_degree"):
+        intent = "first_degree"
+    elif mentions("second_degree"):
+        intent = "second_degree"
+    elif mentions("mutual"):
+        intent = "mutual"
+    elif mentions("algorithm"):
+        intent = "algorithm"
+    elif mentions("dataset"):
+        intent = "dataset"
+    elif mentions("recommendation"):
+        intent = "recommendation"
+    elif mentions("greeting"):
+        intent = "greeting"
     else:
-        return (
-            "I can help with FriendSuggest questions about recommendations, mutual friends, "
-            "datasets, or BFS. What would you like to know?"
-        )
+        intent = "fallback"
 
-    return answer
+    replies = {
+        "en": {
+            "third_degree": "FriendSuggest currently focuses on first- and second-degree connections, not third-degree recommendations.",
+            "first_degree": "First-degree connections are people directly linked to your selected User ID.",
+            "second_degree": "Second-degree connections are friends of your direct friends, ranked by shared mutual friends.",
+            "mutual": "Mutual friends are people connected to both users. FriendSuggest counts them to rank second-degree recommendations.",
+            "algorithm": "FriendSuggest uses two-hop BFS: it explores your direct friends and their connections, then ranks eligible people by mutual-friend count.",
+            "dataset": "Available datasets contain 1,000, 10,000, 50,000, 100,000, or 500,000 users.",
+            "recommendation": "Enter a User ID, choose a dataset, and select Find Connections to see direct connections and second-degree recommendations.",
+            "greeting": "Hi! Ask me about connections, mutual friends, recommendations, datasets, or how the BFS works.",
+            "fallback": "I can help with FriendSuggest questions about recommendations, mutual friends, datasets, or BFS. What would you like to know?",
+        },
+        "te": {
+            "third_degree": "ప్రస్తుత FriendSuggest సిఫార్సు వ్యవస్థ మొదటి మరియు రెండవ స్థాయి కనెక్షన్లపై దృష్టి పెడుతుంది.",
+            "first_degree": "మొదటి స్థాయి కనెక్షన్లు అంటే మీరు ఎంచుకున్న User ID కు నేరుగా కనెక్ట్ అయిన వినియోగదారులు.",
+            "second_degree": "రెండవ స్థాయి కనెక్షన్లు మీ ప్రత్యక్ష స్నేహితుల స్నేహితులు. పరస్పర స్నేహితుల సంఖ్య ఆధారంగా వీటిని ర్యాంక్ చేస్తాము.",
+            "mutual": "మ్యూచువల్ ఫ్రెండ్స్ అంటే మీకు మరియు మరొక వినియోగదారుకు ఉమ్మడిగా ఉన్న స్నేహితులు. సిఫార్సులను ర్యాంక్ చేయడానికి FriendSuggest వారి సంఖ్యను ఉపయోగిస్తుంది.",
+            "algorithm": "FriendSuggest ఆప్టిమైజ్ చేసిన రెండు-దశల BFS పద్ధతిని ఉపయోగిస్తుంది. ఇది ప్రత్యక్ష స్నేహితులు మరియు వారి కనెక్షన్లను పరిశీలించి, సిఫార్సులను ర్యాంక్ చేస్తుంది.",
+            "dataset": "FriendSuggest లో 1,000, 10,000, 50,000, 100,000 మరియు 500,000 వినియోగదారుల డేటాసెట్‌లు అందుబాటులో ఉన్నాయి.",
+            "recommendation": "మీ User ID నమోదు చేసి, డేటాసెట్ ఎంచుకుని Find Connections క్లిక్ చేయండి. మీ ప్రత్యక్ష కనెక్షన్లు మరియు రెండవ స్థాయి సిఫార్సులు కనిపిస్తాయి.",
+            "greeting": "హలో! కనెక్షన్లు, మ్యూచువల్ ఫ్రెండ్స్, సిఫార్సులు, డేటాసెట్‌లు లేదా BFS గురించి అడగండి.",
+            "fallback": "సిఫార్సులు, మ్యూచువల్ ఫ్రెండ్స్, డేటాసెట్‌లు లేదా BFS గురించి నేను సహాయం చేయగలను. మీకు ఏమి తెలుసుకోవాలి?",
+        },
+        "hi": {
+            "third_degree": "वर्तमान FriendSuggest सुझाव प्रणाली प्रथम और द्वितीय स्तर के कनेक्शन पर केंद्रित है।",
+            "first_degree": "प्रथम-स्तर के कनेक्शन वे उपयोगकर्ता हैं जो आपके चुने हुए User ID से सीधे जुड़े हैं।",
+            "second_degree": "द्वितीय-स्तर के कनेक्शन आपके सीधे दोस्तों के दोस्त होते हैं। इन्हें आपसी दोस्तों की संख्या के आधार पर क्रम दिया जाता है।",
+            "mutual": "आपसी मित्र वे लोग हैं जो आप और दूसरे उपयोगकर्ता—दोनों से जुड़े हैं। FriendSuggest सुझावों की रैंकिंग के लिए उनकी संख्या गिनता है।",
+            "algorithm": "FriendSuggest दो-स्तरीय BFS का उपयोग करता है: यह सीधे दोस्तों और उनके कनेक्शन देखता है, फिर आपसी दोस्तों की संख्या से सुझावों की रैंकिंग करता है।",
+            "dataset": "FriendSuggest में 1,000, 10,000, 50,000, 100,000 और 500,000 उपयोगकर्ताओं वाले डेटासेट उपलब्ध हैं।",
+            "recommendation": "अपना User ID दर्ज करें, डेटासेट चुनें और Find Connections दबाएँ। आपके सीधे कनेक्शन और दूसरे स्तर के सुझाव दिखेंगे।",
+            "greeting": "नमस्ते! कनेक्शन, आपसी मित्रों, सुझावों, डेटासेट या BFS के बारे में पूछें।",
+            "fallback": "मैं FriendSuggest के सुझावों, आपसी मित्रों, डेटासेट और BFS के बारे में मदद कर सकता हूँ। आप क्या जानना चाहेंगे?",
+        },
+        "ta": {
+            "third_degree": "தற்போதைய FriendSuggest பரிந்துரை அமைப்பு முதல் மற்றும் இரண்டாம் நிலை இணைப்புகளில் கவனம் செலுத்துகிறது.",
+            "first_degree": "முதல் நிலை இணைப்புகள் என்பது நீங்கள் தேர்ந்தெடுத்த User ID-உடன் நேரடியாக இணைக்கப்பட்ட பயனர்கள்.",
+            "second_degree": "இரண்டாம் நிலை இணைப்புகள் உங்கள் நேரடி நண்பர்களின் நண்பர்கள். பொதுவான நண்பர்களின் எண்ணிக்கையின் அடிப்படையில் இவை வரிசைப்படுத்தப்படுகின்றன.",
+            "mutual": "பொதுவான நண்பர்கள் என்பது உங்களுக்கும் மற்றொரு பயனருக்கும் பொதுவாக உள்ளவர்கள். பரிந்துரைகளை வரிசைப்படுத்த FriendSuggest அவர்களின் எண்ணிக்கையைப் பயன்படுத்துகிறது.",
+            "algorithm": "FriendSuggest இரண்டு-நிலை BFS முறையைப் பயன்படுத்துகிறது. இது நேரடி நண்பர்களையும் அவர்களின் இணைப்புகளையும் ஆய்வு செய்து, பொதுவான நண்பர்களின் எண்ணிக்கையால் பரிந்துரைகளை வரிசைப்படுத்துகிறது.",
+            "dataset": "FriendSuggest-ல் 1,000, 10,000, 50,000, 100,000 மற்றும் 500,000 பயனர்களைக் கொண்ட தரவுத்தொகுப்புகள் உள்ளன.",
+            "recommendation": "உங்கள் User ID-ஐ உள்ளிட்டு, தரவுத்தொகுப்பைத் தேர்ந்தெடுத்து Find Connections-ஐ அழுத்தவும். உங்கள் நேரடி இணைப்புகளும் இரண்டாம் நிலை பரிந்துரைகளும் காட்டப்படும்.",
+            "greeting": "வணக்கம்! இணைப்புகள், பொதுவான நண்பர்கள், பரிந்துரைகள், தரவுத்தொகுப்புகள் அல்லது BFS பற்றி கேளுங்கள்.",
+            "fallback": "FriendSuggest பரிந்துரைகள், பொதுவான நண்பர்கள், தரவுத்தொகுப்புகள் மற்றும் BFS பற்றி உதவ முடியும். என்ன தெரிந்துகொள்ள விரும்புகிறீர்கள்?",
+        },
+        "kn": {
+            "third_degree": "ಪ್ರಸ್ತುತ FriendSuggest ಶಿಫಾರಸು ವ್ಯವಸ್ಥೆಯು ಮೊದಲ ಮತ್ತು ಎರಡನೇ ಹಂತದ ಸಂಪರ್ಕಗಳ ಮೇಲೆ ಗಮನಹರಿಸುತ್ತದೆ.",
+            "first_degree": "ಮೊದಲ ಹಂತದ ಸಂಪರ್ಕಗಳು ಎಂದರೆ ನೀವು ಆಯ್ಕೆ ಮಾಡಿದ User ID ಗೆ ನೇರವಾಗಿ ಸಂಪರ್ಕ ಹೊಂದಿರುವ ಬಳಕೆದಾರರು.",
+            "second_degree": "ಎರಡನೇ ಹಂತದ ಸಂಪರ್ಕಗಳು ನಿಮ್ಮ ನೇರ ಸ್ನೇಹಿತರ ಸ್ನೇಹಿತರು. ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರ ಸಂಖ್ಯೆಯ ಆಧಾರದ ಮೇಲೆ ಇವುಗಳನ್ನು ಕ್ರಮಗೊಳಿಸಲಾಗುತ್ತದೆ.",
+            "mutual": "ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರು ಎಂದರೆ ನಿಮಗೂ ಮತ್ತೊಬ್ಬ ಬಳಕೆದಾರರಿಗೂ ಸಂಪರ್ಕ ಹೊಂದಿರುವವರು. ಶಿಫಾರಸುಗಳನ್ನು ಕ್ರಮಗೊಳಿಸಲು FriendSuggest ಅವರ ಸಂಖ್ಯೆಯನ್ನು ಬಳಸುತ್ತದೆ.",
+            "algorithm": "FriendSuggest ಎರಡು-ಹಂತದ BFS ವಿಧಾನವನ್ನು ಬಳಸುತ್ತದೆ. ಇದು ನೇರ ಸ್ನೇಹಿತರ ಮತ್ತು ಅವರ ಸಂಪರ್ಕಗಳನ್ನು ಪರಿಶೀಲಿಸಿ, ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರ ಸಂಖ್ಯೆಯ ಆಧಾರದ ಮೇಲೆ ಶಿಫಾರಸುಗಳನ್ನು ಕ್ರಮಗೊಳಿಸುತ್ತದೆ.",
+            "dataset": "FriendSuggest ನಲ್ಲಿ 1,000, 10,000, 50,000, 100,000 ಮತ್ತು 500,000 ಬಳಕೆದಾರರನ್ನು ಹೊಂದಿರುವ ಡೇಟಾಸೆಟ್‌ಗಳಿವೆ.",
+            "recommendation": "ನಿಮ್ಮ User ID ನಮೂದಿಸಿ, ಡೇಟಾಸೆಟ್ ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು Find Connections ಕ್ಲಿಕ್ ಮಾಡಿ. ನಿಮ್ಮ ನೇರ ಸಂಪರ್ಕಗಳು ಮತ್ತು ಎರಡನೇ ಹಂತದ ಶಿಫಾರಸುಗಳು ಕಾಣಿಸುತ್ತವೆ.",
+            "greeting": "ನಮಸ್ಕಾರ! ಸಂಪರ್ಕಗಳು, ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರು, ಶಿಫಾರಸುಗಳು, ಡೇಟಾಸೆಟ್‌ಗಳು ಅಥವಾ BFS ಬಗ್ಗೆ ಕೇಳಿ.",
+            "fallback": "FriendSuggest ಶಿಫಾರಸುಗಳು, ಸಾಮಾನ್ಯ ಸ್ನೇಹಿತರು, ಡೇಟಾಸೆಟ್‌ಗಳು ಮತ್ತು BFS ಕುರಿತು ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ನಿಮಗೆ ಏನು ತಿಳಿಯಬೇಕು?",
+        },
+    }
+
+    intent_order = (
+        "third_degree", "first_degree", "second_degree", "mutual",
+        "algorithm", "dataset", "recommendation", "greeting",
+    )
+    intent = next((candidate for candidate in intent_order if mentions(candidate)), "fallback")
+    return replies[language][intent]
 
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
-        return {"reply": offline_chat_reply(request.message)}
+        return {"reply": offline_chat_reply(request.message, request.language)}
 
     language_names = {
         "en": "English",
