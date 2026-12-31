@@ -317,19 +317,27 @@ button {
 
 .connections-page {
   text-align: center;
+  max-width: 1050px;
+  position: relative;
 }
 
 .connections-page > p:not(.eyebrow) {
-  margin-bottom: 32px;
+  max-width: 680px;
+  margin: 0 auto 32px;
 }
 
 .search-form {
-  max-width: 540px;
+  width: min(100%, 560px);
   margin: 0 auto;
+  padding: 28px;
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  border: 1px solid #E5DFD2;
+  border-radius: 12px;
+  background: #FFFDF8;
+  box-shadow: 0 8px 25px rgba(23, 43, 77, 0.06);
 }
 
 .search-form label {
@@ -337,7 +345,9 @@ button {
   font-size: 14px;
 }
 
-.search-form input {
+.search-form input,
+.search-form select {
+  width: 100%;
   border: 1px solid #D9D4C9;
   background: white;
   border-radius: 5px;
@@ -346,14 +356,22 @@ button {
   color: #172B4D;
 }
 
-.search-form input:focus {
+.search-form input:focus,
+.search-form select:focus {
   border-color: #B58A36;
   box-shadow: 0 0 0 3px rgba(181, 138, 54, 0.1);
 }
 
 .search-form .primary-button {
-  align-self: flex-start;
+  align-self: center;
+  min-width: 220px;
   margin-top: 8px;
+}
+
+.search-form .primary-button:disabled {
+  opacity: 0.72;
+  cursor: wait;
+  transform: none;
 }
 
 .search-message {
@@ -642,6 +660,24 @@ button {
   border-radius: 50%;
   color: white;
   background: #233F68;
+}
+
+.chat-input-row button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.chat-typing span {
+  display: inline-block;
+  width: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: typing-dots 1.1s steps(4, end) infinite;
+}
+
+@keyframes typing-dots {
+  from { width: 0; }
+  to { width: 1.2em; }
 }
 
 /* Responsive layout */
@@ -1131,9 +1167,8 @@ button {
    FRIENDSUGGEST — BENCHMARK EXPERIENCE
 ========================================== */
 .connections-heading {
-  position: relative;
   width: 100%;
-  padding-right: 190px;
+  margin: 0 auto 24px;
 }
 
 .benchmark-toggle {
@@ -1156,6 +1191,13 @@ button {
   background: #233F68;
   color: white;
   transform: translateY(-2px);
+}
+
+.connections-page > .benchmark-toggle {
+  position: fixed;
+  top: 98px;
+  right: 24px;
+  z-index: 15;
 }
 
 .benchmark-panel {
@@ -1319,6 +1361,92 @@ button {
 
 /* BFS network animation */
 
+.handshake-scene {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  height: 142px;
+  margin: 10px 0 22px;
+  overflow: hidden;
+  transform: translateX(-50%);
+  color: #526783;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.handshake-scene p {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  text-align: center;
+}
+
+.person-icon {
+  position: absolute;
+  top: 0;
+  width: 160px;
+  height: 100px;
+  overflow: visible;
+  filter: drop-shadow(0 5px 8px rgba(23, 43, 77, 0.12));
+}
+
+.person-left {
+  left: calc(50% - 143px);
+}
+
+.person-right {
+  left: calc(50% - 17px);
+}
+
+.handshake-hand {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.handshake-scene.searching .person-left {
+  animation: person-approach-left 3.2s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.handshake-scene.searching .person-right {
+  animation: person-approach-right 3.2s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+.handshake-scene.found .person-left {
+  transform: translateX(0);
+}
+
+.handshake-scene.found .person-right {
+  transform: translateX(0);
+}
+
+.handshake-scene.found .person-left .handshake-hand {
+  animation: left-hand-join 0.6s ease-out forwards;
+}
+
+.handshake-scene.found .person-right .handshake-hand {
+  animation: right-hand-join 0.6s ease-out forwards;
+}
+
+@keyframes person-approach-left {
+  from { transform: translateX(calc(-50vw - 100%)); }
+  to { transform: translateX(0); }
+}
+
+@keyframes person-approach-right {
+  from { transform: translateX(calc(50vw + 100%)); }
+  to { transform: translateX(0); }
+}
+
+@keyframes left-hand-join {
+  to { transform: translateX(10px); }
+}
+
+@keyframes right-hand-join {
+  to { transform: translateX(10px); }
+}
+
 .bfs-visual {
   width: 100%;
   margin: 28px auto;
@@ -1326,7 +1454,7 @@ button {
   border: 1px solid #E5DFD2;
   border-radius: 12px;
   background: #FFFDF8;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .bfs-visual h3 {
@@ -1396,8 +1524,26 @@ button {
 
 @media (max-width: 600px) {
   .benchmark-toggle {
-    position: static;
-    margin: 0 auto 20px;
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .connections-page > .benchmark-toggle {
+    position: fixed;
+    top: 80px;
+    right: 12px;
+  }
+
+  .search-form {
+    padding: 20px;
+  }
+
+  .search-form .primary-button {
+    width: 100%;
+    min-width: 0;
   }
 
   .benchmark-details {
@@ -1419,8 +1565,25 @@ button {
 
 @media (prefers-reduced-motion: reduce) {
   .benchmark-panel,
-  .bfs-node {
+  .bfs-node,
+  .chat-typing span,
+  .handshake-scene .person-left,
+  .handshake-scene .person-right,
+  .handshake-scene .handshake-hand {
     animation: none;
+  }
+
+  .bfs-node {
+    opacity: 1;
+    transform: none;
+  }
+
+  .handshake-scene.found .person-left .handshake-hand {
+    transform: translateX(10px);
+  }
+
+  .handshake-scene.found .person-right .handshake-hand {
+    transform: translateX(10px);
   }
 
   .benchmark-bar {
@@ -1436,14 +1599,18 @@ button {
 
 /* Mobile layout */
 @media (max-width: 768px) {
-  .connections-heading {
-    padding-right: 0;
+  .benchmark-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: block;
+    margin: 0;
   }
 
-  .benchmark-toggle {
-    position: static;
-    display: block;
-    margin: 12px auto 20px;
+  .connections-page > .benchmark-toggle {
+    position: fixed;
+    top: 80px;
+    right: 12px;
   }
 
   .benchmark-details {

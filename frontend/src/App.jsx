@@ -326,7 +326,7 @@ const faqs = [
   },
   {
     q: "Is FriendSphere an AI chatbot?",
-    a: "FriendSphere includes an assistant interface. Its live AI functionality will be connected through the backend.",
+    a: "The assistant can answer FriendSuggest questions. Optional Gemini configuration enables open-ended AI conversations.",
   },
   {
     q: "Who developed FriendSphere?",
@@ -601,6 +601,32 @@ function BenchmarkPanel({ datasetSize, userId, apiBaseUrl }) {
   );
 }
 
+function ConnectionPerson({ side, shirtColor }) {
+  const isRight = side === "right";
+
+  return (
+    <svg viewBox="0 0 160 100" className={`person-icon person-${side}`} aria-hidden="true">
+      <g transform={isRight ? "translate(160 0) scale(-1 1)" : undefined}>
+        <circle cx="30" cy="24" r="15" fill="#E7C18A" stroke="#D5AA73" strokeWidth="1.4" />
+        <path d="M5 100V78c0-19 10-30 25-30s25 11 25 30v17q0 7-7 7H12q-7 0-7-7Z" fill={shirtColor} />
+        <path d="M43 62 121 70" fill="none" stroke={shirtColor} strokeWidth="18" strokeLinecap="round" />
+        <path d="m108 69 13 1" fill="none" stroke="#F8F5EC" strokeWidth="20" />
+        <circle className="handshake-hand" cx="133" cy="70" r="11" fill="#E6B787" stroke="#805B3C" strokeWidth="1.5" />
+      </g>
+    </svg>
+  );
+}
+
+function HandshakeIllustration({ phase }) {
+  return (
+    <div className={`handshake-scene ${phase}`}>
+      <ConnectionPerson side="left" shirtColor="#315C83" />
+      <ConnectionPerson side="right" shirtColor="#D5A642" />
+      <p>{phase === "searching" ? "Looking for your people…" : "Your connections are here."}</p>
+    </div>
+  );
+}
+
 function BFSAnimation({ searchResults }) {
   const directFriends = searchResults?.first_degree || [];
   const recommendations = searchResults?.second_degree || [];
@@ -609,6 +635,8 @@ function BFSAnimation({ searchResults }) {
     <section className="bfs-visual">
       <p className="eyebrow">TWO-HOP NETWORK EXPLORATION</p>
       <h3>How BFS explores your network</h3>
+
+      <HandshakeIllustration phase={searchResults ? "found" : "searching"} />
 
       <div className="bfs-network">
         <div
@@ -652,9 +680,9 @@ function BFSAnimation({ searchResults }) {
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
 
-const API_BASE_URL = import.meta.env.PROD
-  ? "https://friendsuggest.vercel.app"
-  : "/api";
+const API_BASE_URL = import.meta.env.DEV
+  ? "/api"
+  : configuredApiUrl || "https://friendsuggest.vercel.app";
 
 async function apiFetch(url, options = {}) {
   const requestOptions = {
@@ -706,8 +734,9 @@ function App() {
 const [showBfsAnimation, setShowBfsAnimation] = useState(false);
 const [chatInput, setChatInput] = useState("");
   const [chatLanguage, setChatLanguage] = useState("en");
+  const [isChatLoading, setIsChatLoading] = useState(false);
   const [messages, setMessages] = useState([
-    { from: "bot", text: "Hello! I'm your FriendSphere assistant. How can I help you?" },
+    { from: "bot", text: "Hi! Ask me about connections, mutual friends, recommendations, datasets, or BFS. Typos are okay." },
   ]);
   const [openFaq, setOpenFaq] = useState(null);
 
@@ -720,6 +749,8 @@ const [chatInput, setChatInput] = useState("");
   
 async function submitSearch(e) {
   e.preventDefault();
+
+  if (searchLoading || showBfsAnimation) return;
 
   if (!userId.trim()) {
     setSearchMessage("Please enter your User ID.");
@@ -743,12 +774,12 @@ async function submitSearch(e) {
     }
 
     setSearchResults(data);
-    setSearchMessage("Recommendations loaded successfully!");
 
-    // Keep the network visualization visible briefly after results arrive.
+    // Let the two people finish meeting before revealing the results.
     setTimeout(() => {
       setShowBfsAnimation(false);
-    }, 2800);
+      setSearchMessage("Recommendations loaded successfully!");
+    }, 3400);
 
   } catch (error) {
     setSearchMessage(
@@ -764,9 +795,15 @@ async function submitSearch(e) {
   async function sendChat(e) {
   e.preventDefault();
 
-  if (!chatInput.trim()) return;
+    if (!chatInput.trim() || isChatLoading) return;
 
   const message = chatInput.trim();
+    const history = messages.slice(1).slice(-10).map((entry) => ({
+      role: entry.from === "bot" ? "model" : "user",
+      text: entry.text,
+    }));
+
+    while (history[0]?.role === "model") history.shift();
 
   setMessages((old) => [
     ...old,
@@ -774,6 +811,7 @@ async function submitSearch(e) {
   ]);
 
   setChatInput("");
+  setIsChatLoading(true);
 
   try {
     const response = await apiFetch(`${API_BASE_URL}/chat`, {
@@ -784,6 +822,7 @@ async function submitSearch(e) {
       body: JSON.stringify({
         message,
         language: chatLanguage,
+        history,
       }),
     });
 
@@ -803,9 +842,11 @@ async function submitSearch(e) {
       ...old,
       {
         from: "bot",
-        text: `Chat error: ${error.message}`,
+        text: error.message || "I couldn't reply just now. Please try again.",
       },
     ]);
+  } finally {
+    setIsChatLoading(false);
   }
 }
 
@@ -882,17 +923,16 @@ async function submitSearch(e) {
         
 {page === "connections" && (
   <section className="inner-page connections-page">
+    <button
+      className="benchmark-toggle"
+      type="button"
+      onClick={() => setBenchmarkOpen((open) => !open)}
+    >
+      {benchmarkOpen ? "Close Benchmark ×" : "View Benchmark ↗"}
+    </button>
+
     <div className="connections-heading">
       <p className="eyebrow">EXPLORE YOUR NETWORK</p>
-
-      <button
-        className="benchmark-toggle"
-        type="button"
-        onClick={() => setBenchmarkOpen((open) => !open)}
-      >
-        {benchmarkOpen ? "Close Benchmark ×" : "View Benchmark ↗"}
-      </button>
-
       <h1>Find Your Connections</h1>
     </div>
 
@@ -923,19 +963,27 @@ async function submitSearch(e) {
   <option value="100000">1 Lakh Users</option>
   <option value="500000">5 Lakh Users</option>
 </select>
-              <button className="primary-button" type="submit">Find Connections →</button>
+              <button
+                className="primary-button"
+                type="submit"
+                disabled={searchLoading || showBfsAnimation}
+              >
+                {searchLoading || showBfsAnimation ? "Finding Connections…" : "Find Connections →"}
+              </button>
             </form>
             {searchMessage && <p className="search-message">{searchMessage}</p>}
             
 {searchLoading && <p>Loading connections...</p>}
 
 {showBfsAnimation && (
-  <BFSAnimation searchResults={searchResults} />
+  <BFSAnimation searchResults={null} />
 )}
 
-{searchResults && (
+{searchResults && !showBfsAnimation && (
 
   <div className="search-results">
+
+    <HandshakeIllustration phase="found" />
 
     <h2>Connections for User {searchResults.user_id}</h2>
 
@@ -1067,9 +1115,9 @@ async function submitSearch(e) {
       <div className="assistant-area">
         {!chatOpen && (
   <div className="assistant-greeting">
-    Hey! I'm your connection buddy.
+    Your connection buddy is here.
     <br />
-    Got doubts? I'm here for you!
+    Ask about your network—typos won't scare me.
   </div>
 )}
         {chatOpen && (
@@ -1077,7 +1125,7 @@ async function submitSearch(e) {
             <div className="chat-header">
               <div>
                 <strong>FriendSphere Assistant</strong>
-                <small>Your virtual guide</small>
+                <small>FriendSuggest quick help</small>
               </div>
               <button onClick={() => setChatOpen(false)} aria-label="Close chat">×</button>
             </div>
@@ -1087,6 +1135,11 @@ async function submitSearch(e) {
                   {message.text}
                 </div>
               ))}
+              {isChatLoading && (
+                <div className="chat-message bot chat-typing" role="status">
+                  Thinking<span aria-hidden="true">…</span>
+                </div>
+              )}
             </div>
             <div className="chat-language">
   <label htmlFor="chat-language">Language:</label>
@@ -1106,7 +1159,8 @@ async function submitSearch(e) {
               <input value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Type a message..." />
-              <button type="submit">➤</button>
+              <button type="submit" disabled={isChatLoading || !chatInput.trim()}
+                aria-label="Send message">➤</button>
             </form>
           </section>
         )}

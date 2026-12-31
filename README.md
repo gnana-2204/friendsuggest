@@ -141,6 +141,12 @@ npm run dev
 
 Open the local URL displayed by Vite.
 
+### Configure the AI assistant
+
+The chat assistant uses Google's Gemini API with the `gemini-2.5-flash` model. Create a Gemini API key in Google AI Studio and configure it as the backend environment variable `GEMINI_API_KEY` before starting the API. For a deployed backend, add the same variable through the hosting provider's environment-variable settings. Never put the key in frontend code, commit it, or send it in chat.
+
+Gemini may offer a free usage tier depending on region and current Google account/API limits; quotas and terms can change. If needed, set `GEMINI_MODEL` on the backend to another Gemini model available to your API key. Without `GEMINI_API_KEY`, the chat endpoint still provides typo-tolerant offline help for FriendSuggest topics and explains how to enable open-ended AI chat.
+
 ## API Endpoints
 
 | Method | Endpoint | Purpose |
